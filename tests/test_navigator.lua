@@ -111,18 +111,31 @@ return {
         T.truthy(ns.Travel.Plan(w(5, 5, 2), place("Wetlands", 10, 10), { transports = { oneWay } }), "but can ride it out")
     end },
 
-    { "a dock with an NPC uses where the NPC stands", function(T)
-        local ns, mock = T.fresh()
-        local db = fixtures.durotar(mock)
-        db.Npc[276318] = { name = "Idrieth Mossgrove", spawns = { [14] = { { 40, 40 } } } }
-        fixtures.login(ns)
-        local saved = ns.Data.Transports
-        ns.Data.Transports = { { kind = "boat", seconds = 150,
-            a = { name = "Harbor", npc = 276318, mapID = 1411, x = 90, y = 90 },
-            b = { name = "Ratchet docks", mapID = 1413, x = 63.7, y = 38.6 } } }
-        local opts = ns.Navigator.Options()
-        T.eq(opts.transports[1].a.x, 0.4, "the NPC's spot, not the listed one")
-        ns.Data.Transports = saved
+    { "real docks: each Auberdine boat leaves from its own pier", function(T)
+        local ns = T.fresh()
+        local transports = ns.Navigator.TransportsFor("Alliance")
+        local function plan(fromWorld, to, island)
+            return ns.Travel.Plan({ world = fromWorld }, { name = "there", world = to, island = island },
+                { transports = transports })
+        end
+        local function rides(p)
+            local out = {}
+            for _, leg in ipairs(p.legs) do
+                if leg.kind == "ride" then out[#out + 1] = leg.ride .. " from " .. leg.from.name end
+            end
+            return table.concat(out, "; ")
+        end
+        local auberdine = { continent = 1, x = 6500, y = 850 }
+        -- Darnassus: the north pier's boat, then the portal.
+        local p = plan(auberdine, { continent = 1, x = 9900, y = 2500 }, "Teldrassil")
+        T.eq(rides(p), "boat from Auberdine, north pier (Rut'theran boat); portal from Rut'theran Village")
+        -- Ironforge to Darkshore: tram, then Stormwind's boat.
+        p = plan({ continent = 0, x = -4900, y = -1300 }, { continent = 1, x = 6500, y = 850 })
+        T.eq(rides(p), "tram from the Deeprun Tram (Tinker Town); boat from Stormwind Harbor (Auberdine boat)")
+        -- From Menethil Harbor to Darnassus: the Auberdine boat, not Theramore.
+        p = plan({ continent = 0, x = -3750, y = -650 }, { continent = 1, x = 9900, y = 2500 }, "Teldrassil")
+        T.eq(rides(p), "boat from Menethil Harbor (Auberdine boat); boat from Auberdine, north pier (Rut'theran boat); "
+            .. "portal from Rut'theran Village")
     end },
 
     { "no walking across water to an island: the boat, or a flight you know", function(T)

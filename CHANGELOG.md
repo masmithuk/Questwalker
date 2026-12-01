@@ -2,6 +2,15 @@
 
 All notable changes are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [0.9.22] - 2026-12-01
+
+### Fixed
+- **The arrow sent you to the wrong boat.** Every Auberdine boat was placed on the same spot, which was the Menethil pier, so "take the boat to Rut'theran" could put you on the boat to Menethil Harbor, and from there the arrow carried on via Theramore. Each boat now leaves from its own pier: Rut'theran from the north pier, Menethil and Southshore from the south pier, and Stormwind from its own dock. Every dock, the tram stations and the Darnassus portal now use the exact spot you board from, taken from the game's own data (as collected by Shortest Path Forever), so the arrow takes you right to them.
+- Crossing times now come from each boat's real timetable, so the arrow weighs boats against flights and walking more accurately.
+
+### Added
+- The arrow knows the Feathermoon Stronghold boat, the Steamwheedle Port - Powderfuse Port boat and the Zephras Isle skyships.
+
 ## [0.9.21] - 2026-12-01
 
 ### Added

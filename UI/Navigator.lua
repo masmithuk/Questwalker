@@ -162,6 +162,23 @@ local function hearthReady()
     return not start or start == 0 or duration == 0
 end
 
+--- The boats, trams, zeppelins and portals a faction can use, as
+--- Travel.Plan wants them. Docks are world positions (Data/Transports.lua);
+--- a pier shared by two routes is one place.
+function Navigator.TransportsFor(faction)
+    local out, docks = {}, {}
+    local function dock(e)
+        docks[e] = docks[e] or { world = e.world, name = e.name, island = e.island }
+        return docks[e]
+    end
+    for _, t in ipairs(ns.Data.Transports or {}) do
+        if not t.faction or t.faction == faction then
+            out[#out + 1] = { ride = t.kind, a = dock(t.a), b = dock(t.b), seconds = t.seconds, oneWay = t.oneWay }
+        end
+    end
+    return out
+end
+
 --- Everything Travel.Plan needs about this character.
 function Navigator.Options()
     local faction = ns.Character.Detect().faction
@@ -177,21 +194,7 @@ function Navigator.Options()
             end
         end
     end
-    -- A dock's NPC (from QuestieDB) is exact; otherwise the listed spot.
-    local function dock(e)
-        local p = e.npc and ns.QuestieData.GetNpcPoints(e.npc)[1]
-        if p then return place(p.mapID, p.x, p.y, e.name) end
-        return place(e.mapID, e.x / 100, e.y / 100, e.name)
-    end
-    for _, t in ipairs(ns.Data.Transports or {}) do
-        if not t.faction or t.faction == faction then
-            local a, b = dock(t.a), dock(t.b)
-            if a and b then
-                opts.transports[#opts.transports + 1] = { ride = t.kind, a = a, b = b,
-                    seconds = t.seconds, oneWay = t.oneWay }
-            end
-        end
-    end
+    opts.transports = Navigator.TransportsFor(faction)
     local bind = charGuide().bindPoint
     if bind and hearthReady() then
         opts.hearth = place(bind.mapID, bind.x, bind.y, bind.name)
