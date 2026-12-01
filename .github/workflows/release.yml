@@ -52,7 +52,11 @@ jobs:
 
       - name: Package
         id: package
-        run: echo "zip=$(scripts/package.sh "$TAG")" >> "$GITHUB_OUTPUT"
+        # Two lines, so a failure (e.g. the tag not matching the .toc version)
+        # stops the run here with its message, not later with an empty path.
+        run: |
+          zip=$(scripts/package.sh "$TAG")
+          echo "zip=$zip" >> "$GITHUB_OUTPUT"
 
       - name: Create GitHub release
         env:

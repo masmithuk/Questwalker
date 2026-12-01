@@ -2,16 +2,25 @@
 
 All notable changes are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [0.9.20] - 2026-12-01
+
+v0.9.18 and v0.9.19 didn't build (their tags didn't match the addon's version), so their changes are released here.
+
+### Changed
+- **No swimming to Teldrassil.** The arrow treated Teldrassil and Darnassus as part of Darkshore and planned to walk there from Auberdine across the sea. Islands are now known: getting on or off one takes the Rut'theran boat or a flight path you've learned. So for The Shade of Elura it's Ironforge, tram to Stormwind, boat to Auberdine, then the boat (or flight, once you know both flight paths) to Darnassus.
+- **Trams, boats, zeppelins and flights are spelled out.** The guide step now has a "Travel:" line, such as "Travel: Take the tram to Stormwind (from Deeprun Tram), then take the boat to Auberdine docks (from Stormwind Harbor)". While you walk to the dock or flight master, the arrow says what it's taking you there for, not only which way to turn.
+
+### Added
+- **`/qw arrow`** prints what the arrow is planning: where you are, where it's heading, the flight paths it knows and each leg of the journey. If the arrow ever sends you somewhere odd, run it and send the output with your report.
+
+### Fixed
+- Release builds now stop with a clear message when the tag doesn't match the addon's version.
+
 ## [0.9.17] - 2026-12-01
 
 ### Changed
 - **Travel matches WoW Forever's routes.** The arrow now knows the Deeprun Tram and the new Stormwind Harbor boat to Auberdine (its dock found from the NPC there), and that the Auberdine - Menethil - Southshore boat is a one-way loop. So from Ironforge to Darkshore it takes the tram to Stormwind and the boat from the harbour, instead of a long run to Menethil Harbor. The tram is also used just to get between Ironforge and Stormwind.
-- **No swimming to Teldrassil.** The arrow treated Teldrassil and Darnassus as part of Darkshore and planned to walk there from Auberdine across the sea. Islands are now known: getting on or off one takes the Rut'theran boat or a flight path you've learned. So for The Shade of Elura it's Ironforge, tram to Stormwind, boat to Auberdine, then the boat (or flight, once you know both flight paths) to Darnassus.
-- **Trams, boats, zeppelins and flights are spelled out.** The guide step now has a "Travel:" line, such as "Travel: Take the tram to Stormwind (from Deeprun Tram), then take the boat to Auberdine docks (from Stormwind Harbor)". While you walk to the dock or flight master, the arrow says what it's taking you there for, not only which way to turn.
 - **Class quests say so.** Their steps show "(Class)" after the quest name, so it's clear why the guide goes out of its way for them.
-
-### Added
-- **`/qw arrow`** prints what the arrow is planning: where you are, where it's heading, the flight paths it knows and each leg of the journey. If the arrow ever sends you somewhere odd, run it and send the output with your report.
 
 ## [0.9.16] - 2026-12-01
 
