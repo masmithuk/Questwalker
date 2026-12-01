@@ -100,6 +100,7 @@ function Engine.BuildContext()
         doable = doableCache and doableCache.list,
         doableFromList = doableCache and doableCache.fromList,
         needsFirst = doableCache and doableCache.needsFirst or {},
+        quickLow = doableCache and doableCache.quickLow or {},
     }
 end
 
@@ -123,7 +124,7 @@ function Engine.Replan()
     if not doableCache and ns.QuestieData.IsReady() then
         local list, fromList = ns.Sources.DoableQuests(ctx)
         doableCache = { list = list, fromList = fromList, rates = ctx.rates, rateMedian = ctx.rateMedian,
-            needsFirst = ctx.needsFirst }
+            needsFirst = ctx.needsFirst, quickLow = ctx.quickLow }
         questsChanged = true
     end
     ctx.doable = doableCache and doableCache.list
@@ -131,6 +132,7 @@ function Engine.Replan()
     ctx.rateMedian = doableCache and doableCache.rateMedian
     ctx.doableFromList = doableCache and doableCache.fromList
     ctx.needsFirst = doableCache and doableCache.needsFirst or {}
+    ctx.quickLow = doableCache and doableCache.quickLow or {}
 
     -- So is a step chosen there, until it's ticked off.
     if char.focusStep and char.done[char.focusStep] then char.focusStep = nil end
@@ -503,6 +505,18 @@ function Engine.Back()
 end
 
 --- Would the current mode pick this quest up? (for auto-accept)
+--- Is the guide taking you to pick this quest up (an accept step)?
+function Engine.IsPlannedAccept(questID)
+    for _, step in ipairs(Engine.state.steps or {}) do
+        if step.kind == "ACCEPT" then
+            for _, id in ipairs(step.questIDs or {}) do
+                if id == questID then return true end
+            end
+        end
+    end
+    return false
+end
+
 function Engine.WantsQuest(questID)
     return ns.Sources.WantsQuest(Engine.BuildContext(), questID)
 end

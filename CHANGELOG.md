@@ -2,6 +2,12 @@
 
 All notable changes are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [0.9.15] - 2026-12-01
+
+### Added
+- **A shopping list at the Auction House.** When you're near an auctioneer, a step lists what your quests need that you could buy there instead of farming: what's left for quests you're on, and the full amount for the next quests the guide has lined up (less what's in your bags). Each item shows which quest it's for and, with Auctionator or TradeSkillMaster, roughly what it costs, with a total. Items sold by vendors and quest-only items are left off. Click Done when you've bought what you want. Turned off along with the other buying tips (Settings > "Suggest buying quest items").
+- **Quick low-level quests on the way.** Quests below your level that are just a delivery or a word with someone, and still give some XP or reputation, are picked up when you pass their giver and handed in along the way, as long as both ends are in your guide's zones. They're never a trip of their own. Auto accept takes them even with "skip low-level quests" on, since the guide asked for them.
+
 ## [0.9.14] - 2026-11-28
 
 ### Fixed

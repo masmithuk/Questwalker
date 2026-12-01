@@ -452,6 +452,34 @@ end
 -- @return list of quest IDs, and whether they came from the quest list
 local PREREQ_DEPTH = 4 -- how far back a chain of earlier quests is followed
 
+--- Low-level quests that are quick (a delivery, a word with someone) and
+--- still give something, with both ends on the guide's maps or where you
+--- are: picked up and handed in on the way, never a trip of their own.
+function Sources.QuickLow(ctx)
+    local data = ns.QuestieData
+    local out = {}
+    if not data.QuestieStarted() then return out end -- rewards need Questie
+    local level, rules = ctx.profile.level, rulesOf(ctx)
+    local function onRoute(actors)
+        for _, a in ipairs(actors) do
+            for _, p in ipairs(a.points or {}) do
+                if ctx.allowedMaps[p.mapID] or p.mapID == ctx.playerMapID then return true end
+            end
+        end
+        return false
+    end
+    for _, id in ipairs(data.GetQuickLowCandidates(level, rules)) do
+        -- Cheapest checks first: there are a lot of quests below your level.
+        if not ctx.log[id] and not isSkipped(ctx, id)
+            and onRoute(data.GetStarters(id, ctx.profile.faction))
+            and onRoute(data.GetFinishers(id, ctx.profile.faction))
+            and data.HasReward(id) and data.IsDoable(id, ctx) then
+            out[#out + 1] = id
+        end
+    end
+    return out
+end
+
 --- The first quests you can pick up now that lead to `questID` (its
 --- unfinished earlier quests, followed back up to PREREQ_DEPTH steps).
 -- @return list of quest IDs ({} when none can be taken now)
@@ -536,6 +564,7 @@ function Sources.DoableQuests(ctx)
                 end
             end
         end
+        ctx.quickLow = Sources.QuickLow(ctx)
         return Sources.ResolveNeeds(ctx, listed), true
     end
 
@@ -548,6 +577,7 @@ function Sources.DoableQuests(ctx)
             doable[#doable + 1] = questID
         end
     end
+    ctx.quickLow = Sources.QuickLow(ctx)
     -- Earlier quests go in first, so the XP-per-minute filter weighs them too.
     local resolved = Sources.ResolveNeeds(ctx, doable)
     return Sources.FilterByRate(resolved, ctx), false
@@ -804,6 +834,28 @@ local function availableSteps(ctx, out)
             }
         end
     end
+    -- Quick low-level quests (a delivery, a word with someone) that still
+    -- give something: only picked up when you pass their giver.
+    for _, questID in ipairs(ctx.quickLow or {}) do
+        local actor, point, dist = nearestActor(ctx.origin, data.GetStarters(questID, ctx.profile.faction))
+        if actor and dist and dist <= PASS_BY_RANGE then
+            local finisher = nearestActor(point and point.world or ctx.origin,
+                data.GetFinishers(questID, ctx.profile.faction))
+            local xp = data.QuestXP(questID)
+            out[#out + 1] = {
+                key = "accept:" .. questID,
+                kind = "ACCEPT",
+                title = "Talk to " .. actor.name,
+                lines = { "Accept: " .. (data.GetQuestName(questID) or ("quest " .. questID)),
+                    "  " .. ns.L.STEP_QUICK_FMT:format(finisher and finisher.name or "?",
+                        xp and (xp .. " XP") or ns.L.STEP_QUICK_REWARD) },
+                questIDs = { questID },
+                actor = actor.kind .. ":" .. actor.id,
+                target = target(point, actor.name),
+                passBy = true,
+            }
+        end
+    end
 end
 
 ---------------------------------------------------------------------------
@@ -937,6 +989,31 @@ local function hearthStep(ctx, out)
     if ctx.char.skippedSteps[key] then return end
     out[#out + 1] = serviceStep(key, "HEARTH", "Set your hearthstone at " .. actor.name,
         bind and ("It's bound to " .. bind .. ".") or "Your hearthstone isn't bound nearby.", actor, point)
+end
+
+--- At an auction house: buy what your quests (now and coming up) need,
+--- instead of farming it. Gone once you have it all, or when skipped.
+local function auctionStep(ctx, out)
+    local services = ns.Data.Services
+    local actor, point = nearby(ctx, services.auctioneerTitle, services.auctionDistance)
+    if not actor then return end
+    local list = ns.Market.ShoppingList(ctx)
+    if #list == 0 then return end
+    local lines, ids, total, priced = {}, {}, 0, true
+    for _, e in ipairs(list) do
+        ids[#ids + 1] = e.id .. "x" .. e.count
+        local cost = e.price and (" - about " .. ns.Market.Money(e.price * e.count)) or ""
+        lines[#lines + 1] = ("%d %s%s (%s)"):format(e.count, e.name, cost, table.concat(e.quests, ", "))
+        if e.price then total = total + e.price * e.count else priced = false end
+    end
+    if priced and total > 0 then
+        lines[#lines + 1] = ns.L.AUCTION_TOTAL_FMT:format(ns.Market.Money(total), list[1].source or "")
+    end
+    local key = "auction:" .. table.concat(ids, ",")
+    if ctx.char.skippedSteps[key] or ctx.char.done[key] then return end
+    local step = serviceStep(key, "BUY", ns.L.AUCTION_TITLE_FMT:format(actor.name), lines[1], actor, point)
+    step.lines = lines
+    out[#out + 1] = step
 end
 
 --- Profession training for professions you know, when a trainer is near.
@@ -1169,6 +1246,7 @@ function Sources.Collect(ctx)
     availableSteps(ctx, steps)
     trainingStep(ctx, steps)
     hearthStep(ctx, steps)
+    auctionStep(ctx, steps)
     professionSteps(ctx, steps)
     guideNoteSteps(ctx, steps)
     listSteps(ctx, steps)

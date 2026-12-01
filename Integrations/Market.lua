@@ -87,6 +87,62 @@ local function stillNeeded(item, objectives)
     return nil
 end
 
+Market.SHOPPING_QUESTS = 15 -- upcoming quests (not taken yet) whose items go on the list
+
+--- What to buy at the Auction House for your quests: items still needed for
+--- quests in your log, and for the next quests the guide has lined up. Only
+--- items that can be traded and aren't sold by a vendor (those get their
+--- own tip); what's already in your bags is taken off.
+-- @param ctx planning context (log, doable, profile)
+-- @return list of { id, name, count, price (each, copper or nil), source, quests = {names} }
+function Market.ShoppingList(ctx)
+    local list, byID = {}, {}
+    if not enabled() or not ns.QuestieData.IsReady() then return list end
+    local data = ns.QuestieData
+    local function add(item, count, questName)
+        if count <= 0 then return end
+        if #data.GetVendors(item.id, ctx.profile.faction) > 0 then return end
+        if not Market.IsTradeable(item.id) then return end
+        local entry = byID[item.id]
+        if not entry then
+            entry = { id = item.id, name = item.name, count = 0, quests = {} }
+            byID[item.id] = entry
+            list[#list + 1] = entry
+        end
+        entry.count = entry.count + count
+        entry.quests[#entry.quests + 1] = questName
+    end
+    -- Quests you're on: what the objectives still ask for.
+    local ids = {}
+    for id in pairs(ctx.log or {}) do ids[#ids + 1] = id end
+    table.sort(ids)
+    for _, id in ipairs(ids) do
+        local q = ctx.log[id]
+        if not q.complete then
+            local open = ns.GameApi.GetOpenObjectives(id)
+            for _, item in ipairs(data.ObjectiveItems(id)) do
+                add(item, stillNeeded(item, open) or 0, q.title)
+            end
+        end
+    end
+    -- Quests coming up: the whole amount, less what's in your bags.
+    local upcoming = 0
+    for _, id in ipairs(ctx.doable or {}) do
+        if upcoming >= Market.SHOPPING_QUESTS then break end
+        if not (ctx.log and ctx.log[id]) then
+            upcoming = upcoming + 1
+            for _, item in ipairs(data.ObjectiveItems(id)) do
+                if item.count then
+                    local have = GetItemCount and GetItemCount(item.id) or 0
+                    add(item, item.count - have, data.GetQuestName(id) or ("quest " .. id))
+                end
+            end
+        end
+    end
+    for _, entry in ipairs(list) do entry.price, entry.source = Market.Price(entry.id) end
+    return list
+end
+
 --- Tips for buying what a quest still needs.
 -- @param ctx the planning context (origin, profile)
 -- @param questID a quest in your log

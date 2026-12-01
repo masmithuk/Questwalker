@@ -576,6 +576,45 @@ function QuestieData.GetCandidates(level, rules)
     return result
 end
 
+--- A quest with nothing to kill, collect or explore: carry something to
+--- someone, or just talk to them. Quick to do on the way at any level.
+function QuestieData.IsQuick(questID)
+    if get("Quest", questID, "triggerEnd") then return false end -- go somewhere, escort...
+    local objectives = get("Quest", questID, "objectives")
+    if type(objectives) == "table" then
+        for _, kind in ipairs({ 1, 2, 3 }) do -- creatures, objects, items
+            local list = objectives[kind]
+            if type(list) == "table" and next(list) ~= nil then return false end
+        end
+    end
+    return true
+end
+
+--- Does a quest give anything at all: XP (Questie's calculation, so only
+--- once Questie has started) or reputation.
+function QuestieData.HasReward(questID)
+    local xp = QuestieData.QuestXP(questID)
+    if xp and xp > 0 then return true end
+    local rep = get("Quest", questID, "reputationReward")
+    return type(rep) == "table" and next(rep) ~= nil
+end
+
+--- Quests below the guide's level window that are quick (QuestieData.IsQuick):
+--- candidates for picking up and handing in as you pass. (Whether they
+--- still give anything is checked by the caller, after cheaper checks.)
+function QuestieData.GetQuickLowCandidates(level, rules)
+    local greyGap = rules and rules.greyGap or GREY_LEVEL_GAP
+    local result = {}
+    for _, q in ipairs(state.candidates) do
+        local qLevel = q.questLevel or q.requiredLevel or 1
+        if (q.requiredLevel or 1) <= level and qLevel < level - greyGap and not q.classQuest
+            and QuestieData.IsQuick(q.id) then
+            result[#result + 1] = q.id
+        end
+    end
+    return result
+end
+
 --- Class quests the character can take at this level (any level below,
 --- up to the window's top). They're never too low to be worth doing.
 function QuestieData.GetClassCandidates(level, rules)
@@ -719,6 +758,7 @@ function QuestieData.BuildIndex(profile, schedule, onDone)
     -- NPC titles worth indexing: class trainer, innkeepers, profession trainers.
     local services = ns.Data.Services
     local titles = { [services.innkeeperTitle] = true }
+    if services.auctioneerTitle then titles[services.auctioneerTitle] = true end
     state.classTitle = profile.class and (profile.class.name .. " Trainer") or nil
     if state.classTitle then titles[state.classTitle] = true end
     for _, p in ipairs(services.professions) do titles[p .. " Trainer"] = true end

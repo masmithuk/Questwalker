@@ -27,7 +27,9 @@ you're in. Pick up, do, hand in, repeat, all the way to 60.
   Hearthstone, and boats and zeppelins, then talks you through each part ("Fly to Camp Taurajo"). The route is
   drawn on the world map and the minimap.
 - **Buy instead of farm:** when a quest item can be bought from a vendor or on the Auction House, the step says
-  so, with the price if you use Auctionator or TradeSkillMaster.
+  so, with the price if you use Auctionator or TradeSkillMaster. Near an auctioneer you get a shopping list for
+  your current and upcoming quests.
+- **Quick wins on the way:** low-level deliveries that still give XP are picked up and handed in as you pass.
 - **Compass at the top of the screen:** as you turn, it shows which way each of your next steps is, numbered in
   order. Hover a number to see what to do and how far away it is. Your party members show up on it too.
 - **Numbered steps on the world map:** see where each of your next steps is, in order. Where you need to kill

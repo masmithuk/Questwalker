@@ -74,7 +74,7 @@ return {
         db.Quest[106].requiredClasses = 128
         fixtures.login(ns)
         mock.calls = {}
-        mock.dialog.gossipAvailable = { { questID = 108, isTrivial = true }, { questID = 106, isTrivial = true } }
+        mock.dialog.gossipAvailable = { { questID = 9998, isTrivial = true }, { questID = 106, isTrivial = true } }
         ns:FireEvent("GOSSIP_SHOW")
         T.eq(table.concat(mock.calls, ","), "SelectAvailableQuest:106")
     end },

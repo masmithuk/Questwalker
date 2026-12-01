@@ -28,6 +28,8 @@ ns.Data.Services = {
 
     -- QuestieDB titles ("subName") used to find NPCs.
     innkeeperTitle = "Innkeeper",
+    auctioneerTitle = "Auctioneer",
+    auctionDistance = 120, -- yards: the shopping list comes up this close to an auctioneer
     -- Flight masters go by several titles.
     flightMasterTitles = {
         "Flight Master", "Gryphon Master", "Wind Rider Master", "Hippogryph Master", "Bat Handler",

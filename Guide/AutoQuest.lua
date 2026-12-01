@@ -92,7 +92,9 @@ end
 function AutoQuest.ShouldAccept(q, opts, wants)
     if not q.questID or tried[q.questID] then return false end
     local classQuest = opts.isClassQuest and opts.isClassQuest(q.questID)
-    if opts.skipTrivial and q.isTrivial and not classQuest then return false end
+    -- Grey quests are skipped, unless the guide is taking you to pick this one up.
+    local planned = opts.planned and opts.planned(q.questID)
+    if opts.skipTrivial and q.isTrivial and not classQuest and not planned then return false end
     if opts.skipRepeatable and q.repeatable then return false end
     if opts.skipTooHard and opts.tooHard and opts.tooHard(q.questID) and not classQuest then return false end
     if ns.Settings.char.guide.skipped[q.questID] then return false end
@@ -174,6 +176,7 @@ local function decisionOptions()
         skipTooHard = s.skipTooHard,
         tooHard = ns.Engine.TooHard,
         isClassQuest = isClassQuest,
+        planned = ns.Engine.IsPlannedAccept,
     }
 end
 

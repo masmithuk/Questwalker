@@ -41,7 +41,7 @@ return {
         local ns, mock = setup(T)
         QuestwalkerCharDB.guide.skipped[103] = true
         mock.dialog.gossipAvailable = {
-            { questID = 108, isTrivial = true },
+            { questID = 9998, isTrivial = true },
             { questID = 107, repeatable = true },
             { questID = 103 },
             { questID = 102 },
@@ -86,6 +86,18 @@ return {
         T.eq(#mock.calls, 2, "tried again in a new conversation")
     end },
 
+    { "a grey quest the guide is taking you to is accepted", function(T)
+        local ns, mock = setup(T)
+        local planned
+        for _, step in ipairs(ns.Engine.state.steps) do
+            if step.kind == "ACCEPT" then planned = step.questIDs[1]; break end
+        end
+        T.truthy(planned, "an accept step")
+        mock.dialog.gossipAvailable = { { questID = 9998, isTrivial = true }, { questID = planned, isTrivial = true } }
+        ns:FireEvent("GOSSIP_SHOW")
+        T.eq(calls(mock), "SelectAvailableQuest:" .. planned)
+    end },
+
     { "the older greeting window works too", function(T)
         local ns, mock = setup(T)
         mock.dialog.greetingActive = { { title = "Vile Familiars", questID = 101, isComplete = true } }
@@ -93,7 +105,7 @@ return {
         T.eq(calls(mock), "SelectActiveQuest#:1")
         mock.calls = {}
         mock.dialog.greetingActive = {}
-        mock.dialog.greetingAvailable = { { questID = 108, isTrivial = true }, { questID = 102 } }
+        mock.dialog.greetingAvailable = { { questID = 9998, isTrivial = true }, { questID = 102 } }
         ns:FireEvent("QUEST_GREETING")
         T.eq(calls(mock), "SelectAvailableQuest#:2")
     end },
