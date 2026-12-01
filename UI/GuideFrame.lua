@@ -256,6 +256,9 @@ local function create()
         if step then ns.Engine.MarkDone(step.key) end
     end)
 
+    -- Who's around (a /who search, so it has to come from this click).
+    f.players = newButton(f, L.GUIDE_PLAYERS, function() ns.PlayerFinder.Open() end)
+
     f.upcoming = newText(f, "GameFontHighlightSmall")
     f.upcoming:SetPoint("TOPLEFT", f.list, "BOTTOMLEFT", 0, -8)
 
@@ -306,7 +309,7 @@ end
 --- Lay out the button row left to right, skipping hidden buttons.
 local function layoutButtons(f)
     local prev = f.list
-    for _, b in ipairs({ f.skip, f.done }) do
+    for _, b in ipairs({ f.skip, f.done, f.players }) do
         if b:IsShown() then
             b:ClearAllPoints()
             b:SetPoint("LEFT", prev, "RIGHT", 4, 0)

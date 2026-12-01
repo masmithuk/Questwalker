@@ -131,6 +131,8 @@ local subcommands = {
             .. (first.target and "" or " (no location)")) or "none"))
     end,
     best = function() ns.GuideFrame.BestStep() end,
+    players = function() ns.PlayerFinder.Open() end,
+    who = function() ns.PlayerFinder.Open() end,
     lost = function() ns.GuideFrame.BestStep() end,
     unskip = function()
         ns.Engine.UnskipAll()

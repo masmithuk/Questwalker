@@ -29,6 +29,8 @@ you're in. Pick up, do, hand in, repeat, all the way to 60.
 - **Buy instead of farm:** when a quest item can be bought from a vendor or on the Auction House, the step says
   so, with the price if you use Auctionator or TradeSkillMaster. Near an auctioneer you get a shopping list for
   your current and upcoming quests.
+- **Players nearby:** see who's around your level, whisper them to group up or ask for a layer swap when it's
+  busy, with the message written for you.
 - **Quick wins on the way:** low-level deliveries that still give XP are picked up and handed in as you pass.
 - **Compass at the top of the screen:** as you turn, it shows which way each of your next steps is, numbered in
   order. Hover a number to see what to do and how far away it is. Your party members show up on it too.

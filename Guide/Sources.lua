@@ -333,6 +333,7 @@ local function objectiveStep(ctx, questID, quest)
         for _, elite in ipairs(ns.QuestValue.Elites(questID)) do
             lines[#lines + 1] = "  " .. ns.QuestValue.EliteTip(elite, ctx.profile.faction, ctx.origin)
         end
+        if ns.QuestieData.IsGroupQuest(questID) then lines[#lines + 1] = "  " .. ns.L.STEP_GROUP_HINT end
     end
     return {
         key = "complete:" .. questID,

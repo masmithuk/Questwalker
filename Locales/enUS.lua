@@ -307,6 +307,7 @@ L.HELP = {
     "/qw done - mark the current step done",
     "/qw debug - what the guide sees (handy for bug reports)",
     "/qw best (or /qw lost) - go to the best step from where you are",
+    "/qw players - who's around your level here: group up, or ask for a layer swap",
     "/qw unskip - bring back every skipped quest",
     "/qw waypoints auto|shortestpath|questwalker|tomtom|builtin|off - choose the arrow",
     "/qw route speedrun|story|<your guide> - follow a guide",
@@ -321,6 +322,7 @@ L.GUIDE_BEST                 = "Best step"
 L.GUIDE_BEST_FMT             = "Best step from here: %s"
 L.GUIDE_SKIP                 = "Skip"
 L.GUIDE_LIST                 = "Steps"
+L.GUIDE_PLAYERS              = "Players"
 L.GUIDE_BACK                 = "Undo last skip"
 L.GUIDE_BACK_TOOLTIP_FMT     = "Undo skipping: %s"
 L.GUIDE_BACK_NONE            = "Nothing to go back to."
@@ -333,6 +335,21 @@ L.BUY_VENDOR_FMT             = "Or buy %d %s from %s%s."
 L.BUY_AH_FMT                 = "Or buy %d %s on the Auction House."
 L.BUY_AH_PRICE_FMT           = "Or buy %d %s on the Auction House: about %s (%s each, %s)."
 L.SETTING_BUY_TIPS           = "Suggest buying quest items"
+L.FINDER_TITLE               = "Players nearby"
+L.FINDER_SEARCHING           = "Looking..."
+L.FINDER_BUSY_FMT            = "Busy: %d players near your level in %s. Mobs may be scarce; a layer swap could help."
+L.FINDER_QUIET_FMT           = "Quiet: %d players near your level in %s. For group quests, ask in chat."
+L.FINDER_NORMAL_FMT          = "%d players near your level in %s."
+L.FINDER_MODE_GROUP          = "Ask to group"
+L.FINDER_MODE_LAYER          = "Ask for a layer swap"
+L.FINDER_WHISPER             = "Whisper"
+L.FINDER_INVITE              = "Invite"
+L.FINDER_SEARCH              = "Search again"
+L.FINDER_ASK_CHAT            = "Ask in General"
+L.FINDER_MSG_GROUP_FMT       = "Hi! I'm doing %s nearby. Want to group up?"
+L.FINDER_MSG_GROUP           = "Hi! Want to group up for quests around here?"
+L.FINDER_MSG_LAYER           = "Hi! Could you invite me so I can swap layers? I'll leave straight after. Thanks!"
+L.STEP_GROUP_HINT            = "Group quest: Players (below) finds people nearby."
 L.STEP_QUICK_FMT             = "Quick on the way: hand it in to %s for %s."
 L.STEP_QUICK_REWARD          = "a reward"
 L.STEP_SHARED_FMT            = "Same enemies as %s: take it first and do them together."

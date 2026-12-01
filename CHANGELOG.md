@@ -2,6 +2,16 @@
 
 All notable changes are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [0.9.16] - 2026-12-01
+
+### Added
+- **Players nearby.** A new **Players** button in the guide window (or `/qw players`) runs a /who for players within a few levels of you in your zone and lists them, saying whether the zone is busy (a layer swap could help when mobs are scarce) or quiet (ask in chat for group quests). For each player:
+  - **Whisper** opens your chat box with a ready message, either asking to group for the quest you're on or asking for an invite to swap layers. You press Enter; nothing is sent for you.
+  - **Invite** invites them to your group.
+  - **Ask in General** puts the same message in General chat, ready to send.
+- Group quest steps point to the Players button.
+- The game only allows a /who search from a click or key press, so it never runs in the background, and /who can't tell which layer anyone is on, so a layer swap means asking a few people.
+
 ## [0.9.15] - 2026-12-01
 
 ### Added
