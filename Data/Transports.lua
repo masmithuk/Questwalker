@@ -23,6 +23,15 @@ local MENETHIL = { name = "Menethil Harbor docks", mapID = 1437, x = 4.9, y = 63
 local SOUTHSHORE = { name = "Southshore docks", mapID = 1424, x = 49.0, y = 64.0 }
 local LOOP = 150 -- one hop of the Auberdine - Menethil - Southshore loop
 
+-- Islands: maps you can't walk to or from the mainland (only by boat or
+-- flight). Map name -> island.
+ns.Data.Islands = {
+    ["Teldrassil"] = "Teldrassil",
+    ["Darnassus"] = "Teldrassil",
+    ["Rut'theran Village"] = "Teldrassil",
+    ["Zephras Isle"] = "Zephras Isle",
+}
+
 ns.Data.Transports = {
     -- Alliance
     { kind = "boat", faction = "Alliance", seconds = 150,

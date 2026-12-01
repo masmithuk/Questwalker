@@ -132,6 +132,9 @@ local subcommands = {
     end,
     best = function() ns.GuideFrame.BestStep() end,
     players = function() ns.PlayerFinder.Open() end,
+    arrow = function()
+        for _, line in ipairs(ns.Navigator.RouteReport()) do Util.Print("arrow: " .. line) end
+    end,
     who = function() ns.PlayerFinder.Open() end,
     lost = function() ns.GuideFrame.BestStep() end,
     unskip = function()

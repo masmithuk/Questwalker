@@ -124,4 +124,39 @@ return {
         T.eq(opts.transports[1].a.x, 0.4, "the NPC's spot, not the listed one")
         ns.Data.Transports = saved
     end },
+
+    { "no walking across water to an island: the boat, or a flight you know", function(T)
+        local ns = T.fresh()
+        local function isle(name, x, y) local p = place(name, x, y); p.island = "Teldrassil"; return p end
+        local auberdine = place("Auberdine docks", 0, 0)
+        local boat = { ride = "boat", seconds = 120, a = isle("Rut'theran docks", 0, -900), b = auberdine }
+        local darnassus = isle("Elanaria, Darnassus", -300, -1200)
+        local plan = ns.Travel.Plan(w(10, 10), darnassus, { transports = { boat } })
+        T.truthy(plan, "a way there")
+        local kinds = {}
+        for _, leg in ipairs(plan.legs) do kinds[#kinds + 1] = leg.kind end
+        T.eq(table.concat(kinds, ","), "walk,ride,walk", "walk to the dock, boat, walk")
+        T.eq(plan.legs[2].to.name, "Rut'theran docks")
+        T.eq(ns.Travel.Plan(w(10, 10), darnassus, {}), nil, "no boat or flight: no way (not a swim)")
+        -- With both flight paths known, fly.
+        local flights = { place("Auberdine FM", 20, 0), isle("Rut'theran FM", 0, -950) }
+        local flying = ns.Travel.Plan(w(10, 10), darnassus, { transports = { boat }, flights = flights })
+        T.eq(flying.legs[2].kind, "fly")
+        -- On the island already, walking is fine.
+        T.eq(ns.Travel.Plan(w(-280, -1180), darnassus, { fromIsland = "Teldrassil" }).legs[1].kind, "walk")
+    end },
+
+    { "/qw arrow reports the plan", function(T)
+        local ns, mock = T.fresh()
+        fixtures.durotar(mock)
+        mock.player.facing = 0
+        fixtures.login(ns)
+        ns.Navigator.Draw()
+        local report = table.concat(ns.Navigator.RouteReport(), "\n")
+        T.contains(report, "you: ")
+        T.contains(report, "to: ")
+        T.contains(report, "1. walk to")
+        ns.Commands.Handle("arrow")
+        T.contains(mock.printed[#mock.printed], "arrow: ")
+    end },
 }

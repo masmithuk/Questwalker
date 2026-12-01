@@ -48,8 +48,22 @@ local function dist(a, b)
 end
 Travel.Distance = dist
 
+--- A world position or a place, as a place ({ world, island? }).
+local function asPlace(p, island)
+    if p and p.world then return p end
+    return p and { world = p, island = island } or nil
+end
+
+--- Can you walk between two places? Not between an island (Teldrassil,
+--- Zephras Isle...) and anywhere off it: that takes a boat or a flight.
+local function walkable(a, b)
+    return (a.island or false) == (b.island or false)
+end
+Travel.Walkable = walkable
+
 local function walkLeg(from, place, speed)
-    local d = dist(from, place.world)
+    if not walkable(from, place) then return nil end
+    local d = dist(from.world, place.world)
     if not d then return nil end
     return { kind = "walk", to = place, seconds = d / speed, distance = d }
 end
@@ -84,37 +98,41 @@ local function rideLeg(t, from, to)
     return { kind = "ride", ride = t.ride, from = from, to = to, seconds = t.seconds or Travel.RIDE_SECONDS }
 end
 
+local function consider(best, legs)
+    if not legs then return best end
+    local s = total(legs)
+    if not best or s + Travel.WORTH_IT < best.seconds then return { legs = legs, seconds = s } end
+    return best
+end
+
 --- Best way across one continent: walk, fly between known paths, or ride
---- something that stays on this continent (the Deeprun Tram).
+--- something that stays on this continent (the Deeprun Tram, the boat to
+--- Teldrassil). Both are places. nil when there's no way.
 local function sameContinent(from, target, opts, speed)
+    local best
     local walk = walkLeg(from, target, speed)
-    if not walk then return nil end
-    local best = { legs = { walk }, seconds = walk.seconds }
+    if walk then best = { legs = { walk }, seconds = walk.seconds } end
     for _, t in ipairs(opts.transports or {}) do
         for _, ends in ipairs(directions(t)) do
             local dock, other = ends[1], ends[2]
-            if dock.world.continent == from.continent and other.world.continent == from.continent then
-                local toDock, fromDock = walkLeg(from, dock, speed), walkLeg(other.world, target, speed)
+            if dock.world.continent == from.world.continent and other.world.continent == from.world.continent then
+                local toDock, fromDock = walkLeg(from, dock, speed), walkLeg(other, target, speed)
                 if toDock and fromDock then
-                    local legs = { toDock, rideLeg(t, dock, other), fromDock }
-                    local s = total(legs)
-                    if s + Travel.WORTH_IT < best.seconds then best = { legs = legs, seconds = s } end
+                    best = consider(best, { toDock, rideLeg(t, dock, other), fromDock })
                 end
             end
         end
     end
-    for _, a in ipairs(nearest(opts.flights, from, Travel.NEAREST)) do
+    for _, a in ipairs(nearest(opts.flights, from.world, Travel.NEAREST)) do
         for _, b in ipairs(nearest(opts.flights, target.world, Travel.NEAREST)) do
             if a ~= b then
                 local toA = walkLeg(from, a, speed)
                 local hop = dist(a.world, b.world)
-                local fromB = walkLeg(b.world, target, speed)
+                local fromB = walkLeg(b, target, speed)
                 if toA and hop and fromB then
                     local fly = { kind = "fly", from = a, to = b,
                         seconds = Travel.FLY_OVERHEAD + hop * Travel.FLY_DETOUR / Travel.FLY_SPEED }
-                    local legs = { toA, fly, fromB }
-                    local s = total(legs)
-                    if s + Travel.WORTH_IT < best.seconds then best = { legs = legs, seconds = s } end
+                    best = consider(best, { toA, fly, fromB })
                 end
             end
         end
@@ -123,28 +141,29 @@ local function sameContinent(from, target, opts, speed)
 end
 
 --- Plan a journey.
--- @param from world position {continent, x, y}
--- @param target place
+-- @param from world position {continent, x, y}, or a place { world, island? }
+-- @param target place ({ world, island?, name, mapID?, x?, y? })
 -- @param opts { flights = {place}, hearth = place|nil (only when ready),
 --               transports = { {ride, a = place, b = place, seconds?, oneWay?} },
---               mounted = bool }
+--               mounted = bool, fromIsland = name of the island you're on }
 -- @return plan or nil when there's no way there
 function Travel.Plan(from, target, opts)
     opts = opts or {}
+    from = asPlace(from, opts.fromIsland)
     if not (from and target and target.world) then return nil end
     local speed = opts.speed or (opts.mounted and Travel.MOUNT_SPEED or Travel.RUN_SPEED)
     local candidates = {}
 
-    if from.continent == target.world.continent then
+    if from.world.continent == target.world.continent then
         candidates[#candidates + 1] = sameContinent(from, target, opts, speed)
     else
-        -- Boats and zeppelins, both ways round.
+        -- Boats and zeppelins between continents.
         for _, t in ipairs(opts.transports or {}) do
             for _, ends in ipairs(directions(t)) do
                 local dock, other = ends[1], ends[2]
-                if dock.world.continent == from.continent and other.world.continent == target.world.continent then
+                if dock.world.continent == from.world.continent and other.world.continent == target.world.continent then
                     local before = sameContinent(from, dock, opts, speed)
-                    local after = sameContinent(other.world, target, opts, speed)
+                    local after = sameContinent(other, target, opts, speed)
                     if before and after then
                         local legs = {}
                         for _, l in ipairs(before.legs) do legs[#legs + 1] = l end
@@ -160,7 +179,7 @@ function Travel.Plan(from, target, opts)
     -- Hearthstone: from anywhere, if you're bound on the step's continent.
     local hearth = opts.hearth
     if hearth and hearth.world and hearth.world.continent == target.world.continent then
-        local after = sameContinent(hearth.world, target, opts, speed)
+        local after = sameContinent(hearth, target, opts, speed)
         if after then
             local legs = { { kind = "hearth", to = hearth, seconds = Travel.HEARTH_OVERHEAD } }
             for _, l in ipairs(after.legs) do legs[#legs + 1] = l end

@@ -308,6 +308,7 @@ L.HELP = {
     "/qw debug - what the guide sees (handy for bug reports)",
     "/qw best (or /qw lost) - go to the best step from where you are",
     "/qw players - who's around your level here: group up, or ask for a layer swap",
+    "/qw arrow - what the arrow is planning (for bug reports)",
     "/qw unskip - bring back every skipped quest",
     "/qw waypoints auto|shortestpath|questwalker|tomtom|builtin|off - choose the arrow",
     "/qw route speedrun|story|<your guide> - follow a guide",

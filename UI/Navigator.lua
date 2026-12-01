@@ -133,10 +133,16 @@ function Navigator.OnHearthBound()
         name = ns.GameApi.GetBindLocation and ns.GameApi.GetBindLocation() or nil }
 end
 
+--- The island a map is on (Teldrassil...), or nil for the mainland.
+function Navigator.IslandOf(mapID)
+    local name = mapID and ns.GameApi.GetMapName(mapID)
+    return name and ns.Data.Islands and ns.Data.Islands[name] or nil
+end
+
 local function place(mapID, x, y, name)
     local world = mapID and ns.GameApi.GetWorldPosition(mapID, x, y)
     if not world then return nil end
-    return { world = world, mapID = mapID, x = x, y = y, name = name }
+    return { world = world, mapID = mapID, x = x, y = y, name = name, island = Navigator.IslandOf(mapID) }
 end
 
 local function hearthReady()
@@ -241,12 +247,15 @@ local function shape(p)
 end
 
 --- Work out (or keep) the journey from where you are.
-function Navigator.Replan(world)
+function Navigator.Replan(world, mapID)
     sinceReplan = 0
     if not (target and world) then plan = nil; return end
     local dest = place(target.map, target.x, target.y, target.title)
     if not dest then plan = nil; return end
-    local fresh = Travel.Plan(world, dest, Navigator.Options())
+    local opts = Navigator.Options()
+    opts.fromIsland = Navigator.IslandOf(mapID)
+    local fresh = Travel.Plan(world, dest, opts)
+    Navigator.lastPlan, Navigator.lastFrom, Navigator.lastDest = fresh, world, dest
     if not fresh then plan = nil; return end
     -- Drop legs already done (you're at the flight master or dock).
     while #fresh.legs > 1 and fresh.legs[1].kind == "walk" and (fresh.legs[1].distance or 0) <= LEG_DONE do
@@ -349,7 +358,7 @@ Navigator.view = nil
 function Navigator.Draw()
     if not frame or not target then return end
     local player, facing = ns.Compass.PlayerNow()
-    if player and (sinceReplan >= REPLAN_EVERY or not plan) then Navigator.Replan(player.world) end
+    if player and (sinceReplan >= REPLAN_EVERY or not plan) then Navigator.Replan(player.world, player.mapID) end
 
     local view = { main = "", distance = "", detail = target.title or "" }
     if UnitOnTaxi and UnitOnTaxi("player") then
@@ -422,6 +431,43 @@ function Navigator.SetTarget(stop)
     frame = frame or create()
     frame:Show()
     Navigator.Draw()
+end
+
+--- What the arrow is doing, as lines for /qw arrow: where you are, where
+--- it's heading, and each part of the planned journey.
+function Navigator.RouteReport()
+    local lines = {}
+    local function where(p)
+        if not p then return "?" end
+        local w = p.world or p
+        local map = p.mapID and ns.GameApi.GetMapName(p.mapID) or "?"
+        return ("%s (map %s %s, continent %s%s)"):format(p.name or "", tostring(p.mapID), map,
+            tostring(w.continent), p.island and (", island " .. p.island) or "")
+    end
+    local player = ns.Compass.PlayerNow()
+    if player then
+        lines[#lines + 1] = "you: " .. where({ world = player.world, mapID = player.mapID,
+            island = Navigator.IslandOf(player.mapID) })
+    end
+    if not target then
+        lines[#lines + 1] = "no destination (arrow in use: "
+            .. tostring(ns.Waypoints.Resolve(ns.Settings.account.guide.waypoints)) .. ")"
+        return lines
+    end
+    lines[#lines + 1] = "to: " .. where(Navigator.lastDest or { name = target.title, mapID = target.map })
+    local known = 0
+    for _ in pairs(charGuide().flights or {}) do known = known + 1 end
+    lines[#lines + 1] = ("flight paths known: %d; transports: %d"):format(known, #(Navigator.Options().transports))
+    local p = Navigator.lastPlan
+    if not p then
+        lines[#lines + 1] = "no way there found"
+        return lines
+    end
+    for i, leg in ipairs(p.legs) do
+        local extra = leg.kind == "ride" and (" " .. tostring(leg.ride) .. " from " .. where(leg.from)) or ""
+        lines[#lines + 1] = ("%d. %s to %s%s, %ds"):format(i, leg.kind, where(leg.to), extra, math.floor(leg.seconds or 0))
+    end
+    return lines
 end
 
 function Navigator.IsShown()

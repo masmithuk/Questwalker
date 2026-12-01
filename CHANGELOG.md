@@ -6,7 +6,11 @@ All notable changes are recorded here. The format follows [Keep a Changelog](htt
 
 ### Changed
 - **Travel matches WoW Forever's routes.** The arrow now knows the Deeprun Tram and the new Stormwind Harbor boat to Auberdine (its dock found from the NPC there), and that the Auberdine - Menethil - Southshore boat is a one-way loop. So from Ironforge to Darkshore it takes the tram to Stormwind and the boat from the harbour, instead of a long run to Menethil Harbor. The tram is also used just to get between Ironforge and Stormwind.
+- **No swimming to Teldrassil.** The arrow treated Teldrassil and Darnassus as part of Darkshore and planned to walk there from Auberdine across the sea. Islands are now known: getting on or off one takes the Rut'theran boat or a flight path you've learned. So for The Shade of Elura it's Ironforge, tram to Stormwind, boat to Auberdine, then the boat (or flight, once you know both flight paths) to Darnassus.
 - **Class quests say so.** Their steps show "(Class)" after the quest name, so it's clear why the guide goes out of its way for them.
+
+### Added
+- **`/qw arrow`** prints what the arrow is planning: where you are, where it's heading, the flight paths it knows and each leg of the journey. If the arrow ever sends you somewhere odd, run it and send the output with your report.
 
 ## [0.9.16] - 2026-12-01
 
