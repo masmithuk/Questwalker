@@ -163,11 +163,19 @@ function Navigator.Options()
             end
         end
     end
+    -- A dock's NPC (from QuestieDB) is exact; otherwise the listed spot.
+    local function dock(e)
+        local p = e.npc and ns.QuestieData.GetNpcPoints(e.npc)[1]
+        if p then return place(p.mapID, p.x, p.y, e.name) end
+        return place(e.mapID, e.x / 100, e.y / 100, e.name)
+    end
     for _, t in ipairs(ns.Data.Transports or {}) do
         if not t.faction or t.faction == faction then
-            local a = place(t.a.mapID, t.a.x / 100, t.a.y / 100, t.a.name)
-            local b = place(t.b.mapID, t.b.x / 100, t.b.y / 100, t.b.name)
-            if a and b then opts.transports[#opts.transports + 1] = { ride = t.kind, a = a, b = b } end
+            local a, b = dock(t.a), dock(t.b)
+            if a and b then
+                opts.transports[#opts.transports + 1] = { ride = t.kind, a = a, b = b,
+                    seconds = t.seconds, oneWay = t.oneWay }
+            end
         end
     end
     local bind = charGuide().bindPoint
@@ -211,7 +219,9 @@ function Navigator.Describe(leg, stepTitle)
     elseif leg.kind == "hearth" then
         return L.NAV_HEARTH, L.NAV_HEARTH_TO_FMT:format(leg.to.name or ns.GameApi.GetMapName(leg.to.mapID) or "?"), nil
     elseif leg.kind == "ride" then
-        local main = (leg.ride == "zeppelin" and L.NAV_ZEPPELIN_FMT or L.NAV_BOAT_FMT):format(leg.to.name or "?")
+        local fmt = (leg.ride == "zeppelin" and L.NAV_ZEPPELIN_FMT) or (leg.ride == "tram" and L.NAV_TRAM_FMT)
+            or L.NAV_BOAT_FMT
+        local main = fmt:format(leg.to.name or "?")
         return main, leg.from.name, leg.from
     end
     return nil, stepTitle, nil

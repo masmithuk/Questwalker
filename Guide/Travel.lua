@@ -73,11 +73,36 @@ local function total(legs)
     return s
 end
 
---- Best way across one continent (walk, or fly between known paths).
+--- The ways a transport can be ridden: { from, to } pairs (one, or both
+--- for a two-way route).
+local function directions(t)
+    if t.oneWay then return { { t.a, t.b } } end
+    return { { t.a, t.b }, { t.b, t.a } }
+end
+
+local function rideLeg(t, from, to)
+    return { kind = "ride", ride = t.ride, from = from, to = to, seconds = t.seconds or Travel.RIDE_SECONDS }
+end
+
+--- Best way across one continent: walk, fly between known paths, or ride
+--- something that stays on this continent (the Deeprun Tram).
 local function sameContinent(from, target, opts, speed)
     local walk = walkLeg(from, target, speed)
     if not walk then return nil end
     local best = { legs = { walk }, seconds = walk.seconds }
+    for _, t in ipairs(opts.transports or {}) do
+        for _, ends in ipairs(directions(t)) do
+            local dock, other = ends[1], ends[2]
+            if dock.world.continent == from.continent and other.world.continent == from.continent then
+                local toDock, fromDock = walkLeg(from, dock, speed), walkLeg(other.world, target, speed)
+                if toDock and fromDock then
+                    local legs = { toDock, rideLeg(t, dock, other), fromDock }
+                    local s = total(legs)
+                    if s + Travel.WORTH_IT < best.seconds then best = { legs = legs, seconds = s } end
+                end
+            end
+        end
+    end
     for _, a in ipairs(nearest(opts.flights, from, Travel.NEAREST)) do
         for _, b in ipairs(nearest(opts.flights, target.world, Travel.NEAREST)) do
             if a ~= b then
@@ -101,7 +126,8 @@ end
 -- @param from world position {continent, x, y}
 -- @param target place
 -- @param opts { flights = {place}, hearth = place|nil (only when ready),
---               transports = { {ride, a = place, b = place} }, mounted = bool }
+--               transports = { {ride, a = place, b = place, seconds?, oneWay?} },
+--               mounted = bool }
 -- @return plan or nil when there's no way there
 function Travel.Plan(from, target, opts)
     opts = opts or {}
@@ -114,7 +140,7 @@ function Travel.Plan(from, target, opts)
     else
         -- Boats and zeppelins, both ways round.
         for _, t in ipairs(opts.transports or {}) do
-            for _, ends in ipairs({ { t.a, t.b }, { t.b, t.a } }) do
+            for _, ends in ipairs(directions(t)) do
                 local dock, other = ends[1], ends[2]
                 if dock.world.continent == from.continent and other.world.continent == target.world.continent then
                     local before = sameContinent(from, dock, opts, speed)
@@ -122,8 +148,7 @@ function Travel.Plan(from, target, opts)
                     if before and after then
                         local legs = {}
                         for _, l in ipairs(before.legs) do legs[#legs + 1] = l end
-                        legs[#legs + 1] = { kind = "ride", ride = t.ride, from = dock, to = other,
-                            seconds = Travel.RIDE_SECONDS }
+                        legs[#legs + 1] = rideLeg(t, dock, other)
                         for _, l in ipairs(after.legs) do legs[#legs + 1] = l end
                         candidates[#candidates + 1] = { legs = legs, seconds = total(legs) }
                     end

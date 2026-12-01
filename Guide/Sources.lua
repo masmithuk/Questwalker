@@ -102,6 +102,13 @@ local function isClass(questID)
     return ns.QuestieData.IsReady() and ns.QuestieData.IsClassQuest(questID)
 end
 
+--- A quest's name for a step, marked "(Class)" for class quests, so it's
+--- clear why the guide goes out of its way for it.
+function Sources.QuestLabel(questID, name)
+    if isClass(questID) then return name .. " " .. ns.L.CLASS_MARK end
+    return name
+end
+
 local function isSkipped(ctx, questID)
     if ctx.skipped[questID] then return true end
     if ctx.notOffered and ctx.notOffered[questID] then return true end
@@ -129,7 +136,7 @@ local function turnInStep(ctx, questID, quest)
     local actor, point = nearestActor(ctx.origin,
         ns.QuestieData.GetFinishers(questID, ctx.profile.faction))
     local title = actor and ("Turn in to " .. actor.name) or ("Turn in " .. quest.title)
-    local lines = { quest.title }
+    local lines = { Sources.QuestLabel(questID, quest.title) }
     if not actor then
         -- No quest data (Questie missing or still loading): the game's own
         -- quest marker usually points at the hand-in for a finished quest.
@@ -152,7 +159,7 @@ end
 --- quest waypoint for a dungeon quest usually leads to the entrance.
 local function dungeonStep(ctx, questID, quest, dungeon)
     local point = withWorld(ns.GameApi.GetQuestWaypoint(questID))
-    local lines = { quest.title }
+    local lines = { Sources.QuestLabel(questID, quest.title) }
     if not point then
         lines[#lines + 1] = "  Entrance: " .. dungeon.zone
     end
@@ -179,7 +186,7 @@ end
 --- An escort under way: stay with the NPC until the quest completes.
 local function escortStep(ctx, questID, quest)
     local who = starterName(ctx, questID)
-    local lines = { quest.title }
+    local lines = { Sources.QuestLabel(questID, quest.title) }
     for _, objective in ipairs(ns.GameApi.GetOpenObjectives(questID)) do
         lines[#lines + 1] = "  " .. objective
     end
@@ -201,7 +208,7 @@ local function failedStep(ctx, questID, quest)
     return {
         key = "failed:" .. questID,
         kind = "FAILED",
-        title = ns.L.STEP_FAILED_FMT:format(quest.title),
+        title = ns.L.STEP_FAILED_FMT:format(Sources.QuestLabel(questID, quest.title)),
         lines = { actor and ns.L.STEP_FAILED_AGAIN_FMT:format(actor.name) or ns.L.STEP_FAILED_AGAIN },
         questIDs = { questID },
         target = target(point, actor and actor.name),
@@ -326,7 +333,7 @@ local function objectiveStep(ctx, questID, quest)
             point, label = withWorld(waypoint), nil
         end
     end
-    local lines = { quest.title }
+    local lines = { Sources.QuestLabel(questID, quest.title) }
     local open = ns.GameApi.GetOpenObjectives(questID)
     for _, objective in ipairs(open) do
         lines[#lines + 1] = "  " .. objective
@@ -814,7 +821,7 @@ local function availableSteps(ctx, out)
         if passBy and not (f.dist and f.dist <= PASS_BY_RANGE) then f = nil end
         if f then
             local name = data.GetQuestName(f.questID) or ("quest " .. f.questID)
-            local lines = { "Accept: " .. name }
+            local lines = { "Accept: " .. Sources.QuestLabel(f.questID, name) }
             local shared = ctx.sharedWith and ctx.sharedWith[f.questID]
             if shared then
                 local names = {}

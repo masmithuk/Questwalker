@@ -78,4 +78,17 @@ return {
         ns:FireEvent("GOSSIP_SHOW")
         T.eq(table.concat(mock.calls, ","), "SelectAvailableQuest:106")
     end },
+
+    { "class quests are marked (Class)", function(T)
+        local ns, mock = T.fresh()
+        local db = fixtures.durotar(mock)
+        db.Quest[106].requiredClasses = 128
+        local state = fixtures.login(ns)
+        local step = acceptFor(state, 106)
+        T.truthy(step)
+        local found = false
+        for _, line in ipairs(step.lines) do if line:find("(Class)", 1, true) then found = true end end
+        T.truthy(found, "accept line marked")
+        T.eq(ns.Sources.QuestLabel(101, "Vile Familiars"), "Vile Familiars", "others aren't")
+    end },
 }

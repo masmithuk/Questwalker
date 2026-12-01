@@ -80,4 +80,48 @@ return {
         local opts = ns.Navigator.Options()
         T.eq(#opts.flights, 1); T.eq(opts.flights[1].name, "Doras")
     end },
+
+    { "the tram is used to cross a continent when it's quicker", function(T)
+        local ns = T.fresh()
+        local tram = { ride = "tram", seconds = 75, a = place("Tinker Town tram", 100, 0), b = place("Dwarven District tram", 3000, 0) }
+        local plan = ns.Travel.Plan(w(0, 0), place("Stormwind step", 3100, 0), { transports = { tram } })
+        T.eq(plan.legs[1].to.name, "Tinker Town tram")
+        T.eq(plan.legs[2].kind, "ride"); T.eq(plan.legs[2].ride, "tram")
+        T.eq(plan.legs[3].kind, "walk")
+    end },
+
+    { "tram then boat beats a long walk to another harbour", function(T)
+        local ns = T.fresh()
+        local opts = { transports = {
+            { ride = "tram", seconds = 75, a = place("IF tram", 50, 0), b = place("SW tram", 3000, 0) },
+            { ride = "boat", seconds = 150, a = place("Stormwind Harbor", 2900, 100), b = place("Auberdine", 0, 0, 2) },
+            { ride = "boat", seconds = 300, oneWay = true, a = place("Menethil", 0, 2500), b = place("Auberdine", 0, 0, 2) },
+        } }
+        local plan = ns.Travel.Plan(w(0, 0), place("Darkshore step", 100, 100, 2), opts)
+        local names = {}
+        for _, leg in ipairs(plan.legs) do names[#names + 1] = leg.kind .. ":" .. tostring(leg.to and leg.to.name) end
+        T.eq(table.concat(names, " > "),
+            "walk:IF tram > ride:SW tram > walk:Stormwind Harbor > ride:Auberdine > walk:Darkshore step")
+    end },
+
+    { "one-way boats only go one way", function(T)
+        local ns = T.fresh()
+        local oneWay = { ride = "boat", seconds = 150, oneWay = true, a = place("Auberdine", 0, 0, 2), b = place("Menethil", 0, 0) }
+        T.eq(ns.Travel.Plan(w(0, 0), place("Darkshore", 10, 10, 2), { transports = { oneWay } }), nil, "can't ride it back")
+        T.truthy(ns.Travel.Plan(w(5, 5, 2), place("Wetlands", 10, 10), { transports = { oneWay } }), "but can ride it out")
+    end },
+
+    { "a dock with an NPC uses where the NPC stands", function(T)
+        local ns, mock = T.fresh()
+        local db = fixtures.durotar(mock)
+        db.Npc[276318] = { name = "Idrieth Mossgrove", spawns = { [14] = { { 40, 40 } } } }
+        fixtures.login(ns)
+        local saved = ns.Data.Transports
+        ns.Data.Transports = { { kind = "boat", seconds = 150,
+            a = { name = "Harbor", npc = 276318, mapID = 1411, x = 90, y = 90 },
+            b = { name = "Ratchet docks", mapID = 1413, x = 63.7, y = 38.6 } } }
+        local opts = ns.Navigator.Options()
+        T.eq(opts.transports[1].a.x, 0.4, "the NPC's spot, not the listed one")
+        ns.Data.Transports = saved
+    end },
 }

@@ -305,6 +305,12 @@ function QuestieData.ObjectiveCreatures(questID)
     return set
 end
 
+--- Where an NPC stands: its spawn points ({mapID, x, y}).
+function QuestieData.GetNpcPoints(npcID)
+    if not QuestieData.IsReady() then return {} end
+    return spawnsOf("Npc", npcID)
+end
+
 --- The items a quest asks you to collect: { {id, name, count} }.
 function QuestieData.ObjectiveItems(questID)
     local out = {}

@@ -2,6 +2,12 @@
 
 All notable changes are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [0.9.17] - 2026-12-01
+
+### Changed
+- **Travel matches WoW Forever's routes.** The arrow now knows the Deeprun Tram and the new Stormwind Harbor boat to Auberdine (its dock found from the NPC there), and that the Auberdine - Menethil - Southshore boat is a one-way loop. So from Ironforge to Darkshore it takes the tram to Stormwind and the boat from the harbour, instead of a long run to Menethil Harbor. The tram is also used just to get between Ironforge and Stormwind.
+- **Class quests say so.** Their steps show "(Class)" after the quest name, so it's clear why the guide goes out of its way for them.
+
 ## [0.9.16] - 2026-12-01
 
 ### Fixed

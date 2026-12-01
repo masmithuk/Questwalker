@@ -42,7 +42,8 @@ return {
 
     { "a failed quest: abandon it and take it again", function(T)
         local ns, mock = T.fresh()
-        fixtures.durotar(mock)
+        local db = fixtures.durotar(mock)
+        db.Quest[106].requiredClasses = nil
         fixtures.addToLog(mock, 106, "Missing In Action", false)
         _G.C_QuestLog.IsFailed = function(id) return id == 106 end
         local state = fixtures.login(ns)
