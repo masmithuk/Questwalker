@@ -133,16 +133,24 @@ function Navigator.OnHearthBound()
         name = ns.GameApi.GetBindLocation and ns.GameApi.GetBindLocation() or nil }
 end
 
---- The island a map is on (Teldrassil...), or nil for the mainland.
-function Navigator.IslandOf(mapID)
+--- The island a map point is on (Teldrassil, Rut'theran...), or nil for
+--- the mainland. x, y are 0-1 map coordinates.
+function Navigator.IslandOf(mapID, x, y)
     local name = mapID and ns.GameApi.GetMapName(mapID)
-    return name and ns.Data.Islands and ns.Data.Islands[name] or nil
+    if not name then return nil end
+    for _, area in ipairs(ns.Data.IslandAreas or {}) do
+        if area.map == name and x and y and y >= (area.minY or 0) and y <= (area.maxY or 1)
+            and x >= (area.minX or 0) and x <= (area.maxX or 1) then
+            return area.island
+        end
+    end
+    return ns.Data.Islands and ns.Data.Islands[name] or nil
 end
 
 local function place(mapID, x, y, name)
     local world = mapID and ns.GameApi.GetWorldPosition(mapID, x, y)
     if not world then return nil end
-    return { world = world, mapID = mapID, x = x, y = y, name = name, island = Navigator.IslandOf(mapID) }
+    return { world = world, mapID = mapID, x = x, y = y, name = name, island = Navigator.IslandOf(mapID, x, y) }
 end
 
 local function hearthReady()
@@ -226,7 +234,7 @@ function Navigator.Describe(leg, stepTitle)
         return L.NAV_HEARTH, L.NAV_HEARTH_TO_FMT:format(leg.to.name or ns.GameApi.GetMapName(leg.to.mapID) or "?"), nil
     elseif leg.kind == "ride" then
         local fmt = (leg.ride == "zeppelin" and L.NAV_ZEPPELIN_FMT) or (leg.ride == "tram" and L.NAV_TRAM_FMT)
-            or L.NAV_BOAT_FMT
+            or (leg.ride == "portal" and L.NAV_PORTAL_FMT) or L.NAV_BOAT_FMT
         local main = fmt:format(leg.to.name or "?")
         return main, leg.from.name, leg.from
     end
@@ -247,13 +255,13 @@ local function shape(p)
 end
 
 --- Work out (or keep) the journey from where you are.
-function Navigator.Replan(world, mapID)
+function Navigator.Replan(world, mapID, x, y)
     sinceReplan = 0
     if not (target and world) then plan = nil; return end
     local dest = place(target.map, target.x, target.y, target.title)
     if not dest then plan = nil; return end
     local opts = Navigator.Options()
-    opts.fromIsland = Navigator.IslandOf(mapID)
+    opts.fromIsland = Navigator.IslandOf(mapID, x, y)
     local fresh = Travel.Plan(world, dest, opts)
     Navigator.lastPlan, Navigator.lastFrom, Navigator.lastDest = fresh, world, dest
     if not fresh then plan = nil; return end
@@ -386,7 +394,7 @@ Navigator.view = nil
 function Navigator.Draw()
     if not frame or not target then return end
     local player, facing = ns.Compass.PlayerNow()
-    if player and (sinceReplan >= REPLAN_EVERY or not plan) then Navigator.Replan(player.world, player.mapID) end
+    if player and (sinceReplan >= REPLAN_EVERY or not plan) then Navigator.Replan(player.world, player.mapID, player.x, player.y) end
 
     local view = { main = "", distance = "", detail = target.title or "" }
     if UnitOnTaxi and UnitOnTaxi("player") then
@@ -481,7 +489,7 @@ function Navigator.RouteReport()
     local player = ns.Compass.PlayerNow()
     if player then
         lines[#lines + 1] = "you: " .. where({ world = player.world, mapID = player.mapID,
-            island = Navigator.IslandOf(player.mapID) })
+            island = Navigator.IslandOf(player.mapID, player.x, player.y) })
     end
     if not target then
         lines[#lines + 1] = "no destination (arrow in use: "

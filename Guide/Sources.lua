@@ -405,6 +405,12 @@ local function questLogSteps(ctx, out)
     ctx.onHold, ctx.tooLow, ctx.groupHidden = {}, {}, {}
     pruneVisited(ctx)
     for questID, quest in pairs(ctx.log) do
+        -- A delivery (nothing to do, handed in to someone else) is ready to
+        -- hand in as soon as you have it, whatever the game says.
+        if not quest.complete and not quest.failed and quest.noObjectives and ns.QuestieData.IsReady()
+            and ns.QuestieData.IsDelivery(questID) then
+            quest.complete = true
+        end
         -- Left out, in this order: group quests (setting off), too hard
         -- for now, too low to bother. Otherwise it's a step.
         local hideGroup = not quest.complete and Sources.HideGroupQuest(ctx, questID)

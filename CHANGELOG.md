@@ -2,6 +2,15 @@
 
 All notable changes are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [0.9.21] - 2026-12-01
+
+### Added
+- **Portals.** The arrow knows the portal between Rut'theran Village and Darnassus (both ways), and says "Take the portal to Darnassus". Rut'theran is treated as cut off from the rest of Teldrassil, as it is in game, so it's never a walk up the tree.
+- **Journeys can chain rides.** The arrow now finds the quickest mix of walking, flights, boats, trams and portals in one go, so a trip like Auberdine to Darnassus is the boat to Rut'theran and then the portal.
+
+### Fixed
+- **Quick low-level quests weren't handed in.** A delivery picked up on the way (nothing to do but take it to someone else) could count as unfinished, because the game doesn't always mark those complete, and was then dropped as too low a level. It's now treated as ready to hand in as soon as you have it, so the hand-in is planned like any other.
+
 ## [0.9.20] - 2026-12-01
 
 v0.9.18 and v0.9.19 didn't build (their tags didn't match the addon's version), so their changes are released here.

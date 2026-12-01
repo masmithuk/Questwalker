@@ -185,4 +185,30 @@ return {
         ns.Navigator.Draw()
         T.contains(ns.Navigator.view.detail, "Take the tram to Stormwind side")
     end },
+
+    { "Darnassus from Auberdine: boat to Rut'theran, then the portal", function(T)
+        local ns = T.fresh()
+        local function on(island, name, x, y) local p = place(name, x, y); p.island = island; return p end
+        local auberdine = place("Auberdine docks", 0, 0)
+        local boat = { ride = "boat", seconds = 120, a = on("Rut'theran", "Rut'theran docks", 0, -900), b = auberdine }
+        local portal = { ride = "portal", seconds = 10,
+            a = on("Rut'theran", "Rut'theran Village", 20, -880), b = on("Teldrassil", "Darnassus", -400, -1500) }
+        local elanaria = on("Teldrassil", "Elanaria", -380, -1480)
+        local plan = ns.Travel.Plan(w(10, 10), elanaria, { transports = { boat, portal } })
+        T.truthy(plan, "a way there")
+        local kinds = {}
+        for _, leg in ipairs(plan.legs) do kinds[#kinds + 1] = leg.kind .. (leg.ride and (":" .. leg.ride) or "") end
+        T.eq(table.concat(kinds, ","), "walk,ride:boat,walk,ride:portal,walk")
+        T.eq(ns.Travel.Plan(w(10, 10), elanaria, { transports = { boat } }), nil, "no walking up from Rut'theran")
+        T.eq(ns.Navigator.Describe(plan.legs[4]), "Take the portal to Darnassus")
+    end },
+
+    { "Rut'theran is its own island on the Teldrassil map", function(T)
+        local ns = T.fresh()
+        local real = ns.GameApi.GetMapName
+        ns.GameApi.GetMapName = function(id) return id == 1438 and "Teldrassil" or real(id) end
+        T.eq(ns.Navigator.IslandOf(1438, 0.56, 0.90), "Rut'theran")
+        T.eq(ns.Navigator.IslandOf(1438, 0.55, 0.57), "Teldrassil", "Dolanaar")
+        ns.GameApi.GetMapName = real
+    end },
 }

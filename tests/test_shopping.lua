@@ -106,6 +106,18 @@ return {
         end
         T.truthy(found and found.passBy, "only when passing")
         T.contains(found.lines, "  Quick on the way: hand it in to Zureetha Fargaze for 45 XP.")
+        -- Once picked up, it's handed in (a delivery has nothing to do, even
+        -- when the game doesn't call it complete) and not dropped as too low.
+        fixtures.addToLog(mock, 120, "Low 120", false)
+        ns.Engine.Replan()
+        local handIn
+        for _, s in ipairs(ns.Engine.state.steps) do
+            for _, id in ipairs(s.questIDs or {}) do
+                if id == 120 and s.kind == "TURNIN" then handIn = s end
+            end
+        end
+        T.truthy(handIn, "hand it in")
+        for _, q in ipairs(ns.Engine.state.tooLow) do T.truthy(q.id ~= 120, "not too low") end
         _G.Questie, _G.QuestieLoader = nil, nil
     end },
 }

@@ -63,6 +63,10 @@ function GameApi.GetQuestLog()
             log[id] = {
                 title = ns.Util.SafeString(info.title) or ("Quest " .. id),
                 complete = readyForTurnIn(QL, id, info),
+                noObjectives = (function()
+                    local o = safe(QL.GetQuestObjectives, id)
+                    return type(o) == "table" and #o == 0
+                end)(),
                 failed = failed == true or failed == 1 or info.isComplete == -1,
             }
         end

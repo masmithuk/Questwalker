@@ -1,7 +1,7 @@
 --[[
     Questwalker - Data/Transports.lua
 
-    WoW Forever's boats, zeppelins and tram, for the navigator. Each entry
+    WoW Forever's boats, zeppelins, tram and portals, for the navigator. Each entry
     runs both ways between its two ends unless `oneWay` (then only a -> b).
     `seconds` is roughly the wait plus the ride; `kind` names it for the
     player ("Take the boat to ...").
@@ -23,13 +23,19 @@ local MENETHIL = { name = "Menethil Harbor docks", mapID = 1437, x = 4.9, y = 63
 local SOUTHSHORE = { name = "Southshore docks", mapID = 1424, x = 49.0, y = 64.0 }
 local LOOP = 150 -- one hop of the Auberdine - Menethil - Southshore loop
 
--- Islands: maps you can't walk to or from the mainland (only by boat or
--- flight). Map name -> island.
+-- Islands: places you can't walk to or from the rest of the world, only
+-- by boat, portal or flight. Map name -> island.
 ns.Data.Islands = {
     ["Teldrassil"] = "Teldrassil",
     ["Darnassus"] = "Teldrassil",
-    ["Rut'theran Village"] = "Teldrassil",
+    ["Rut'theran Village"] = "Rut'theran",
     ["Zephras Isle"] = "Zephras Isle",
+}
+-- Parts of a map that are an island of their own (0-1 map coordinates):
+-- Rut'theran Village, at the foot of Teldrassil, is only joined to the rest
+-- of it by the portal to Darnassus.
+ns.Data.IslandAreas = {
+    { map = "Teldrassil", island = "Rut'theran", minY = 0.84, minX = 0.45, maxX = 0.70 },
 }
 
 ns.Data.Transports = {
@@ -46,6 +52,10 @@ ns.Data.Transports = {
     { kind = "boat", faction = "Alliance", seconds = 120,
       a = { name = "Rut'theran Village docks", mapID = 1438, x = 54.9, y = 96.8 },
       b = AUBERDINE },
+    -- The portal between Rut'theran Village and Darnassus (both ways).
+    { kind = "portal", seconds = 10,
+      a = { name = "Rut'theran Village", mapID = 1438, x = 55.9, y = 89.6 },
+      b = { name = "Darnassus", mapID = 1457, x = 30.0, y = 41.4 } },
     -- The one-way loop Auberdine -> Menethil -> Southshore -> Auberdine.
     { kind = "boat", faction = "Alliance", oneWay = true, seconds = LOOP, a = AUBERDINE, b = MENETHIL },
     { kind = "boat", faction = "Alliance", oneWay = true, seconds = LOOP, a = MENETHIL, b = SOUTHSHORE },

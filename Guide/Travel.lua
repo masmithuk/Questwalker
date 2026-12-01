@@ -39,7 +39,6 @@ Travel.FLY_OVERHEAD = 25      -- talking to the flight master, take-off, landing
 Travel.HEARTH_OVERHEAD = 12   -- the cast and the loading screen
 Travel.RIDE_SECONDS = 150     -- average wait plus the crossing
 Travel.WORTH_IT = 30          -- an option must save this many seconds to beat walking
-Travel.NEAREST = 3            -- flight masters tried at each end
 
 local function dist(a, b)
     if not (a and b) or a.continent ~= b.continent then return nil end
@@ -68,19 +67,6 @@ local function walkLeg(from, place, speed)
     return { kind = "walk", to = place, seconds = d / speed, distance = d }
 end
 
---- The `count` places nearest `point` on its continent.
-local function nearest(places, point, count)
-    local list = {}
-    for _, p in ipairs(places or {}) do
-        local d = dist(point, p.world)
-        if d then list[#list + 1] = { place = p, d = d } end
-    end
-    table.sort(list, function(a, b) return a.d < b.d end)
-    local out = {}
-    for i = 1, math.min(count, #list) do out[i] = list[i].place end
-    return out
-end
-
 local function total(legs)
     local s = 0
     for _, leg in ipairs(legs) do s = s + leg.seconds end
@@ -98,46 +84,83 @@ local function rideLeg(t, from, to)
     return { kind = "ride", ride = t.ride, from = from, to = to, seconds = t.seconds or Travel.RIDE_SECONDS }
 end
 
-local function consider(best, legs)
-    if not legs then return best end
-    local s = total(legs)
-    if not best or s + Travel.WORTH_IT < best.seconds then return { legs = legs, seconds = s } end
-    return best
-end
-
---- Best way across one continent: walk, fly between known paths, or ride
---- something that stays on this continent (the Deeprun Tram, the boat to
---- Teldrassil). Both are places. nil when there's no way.
+--- Best way across one continent: a shortest-path search over walking,
+--- flights between known paths and rides that stay on this continent (the
+--- Deeprun Tram, the Teldrassil boat, the Darnassus portal), so a journey
+--- can chain them (boat to Rut'theran, then the portal). Every ride or
+--- flight must save Travel.WORTH_IT seconds to be chosen over walking.
+--- Both are places. nil when there's no way.
 local function sameContinent(from, target, opts, speed)
-    local best
-    local walk = walkLeg(from, target, speed)
-    if walk then best = { legs = { walk }, seconds = walk.seconds } end
+    local continent = from.world.continent
+    if target.world.continent ~= continent then return nil end
+    local nodes, index = { from, target }, {}
+    local function add(p)
+        if p and p.world and p.world.continent == continent and not index[p] then
+            nodes[#nodes + 1] = p
+            index[p] = #nodes
+        end
+    end
+    index[from], index[target] = 1, 2
+    local rides = {} -- node -> list of { t, to }
     for _, t in ipairs(opts.transports or {}) do
         for _, ends in ipairs(directions(t)) do
             local dock, other = ends[1], ends[2]
-            if dock.world.continent == from.world.continent and other.world.continent == from.world.continent then
-                local toDock, fromDock = walkLeg(from, dock, speed), walkLeg(other, target, speed)
-                if toDock and fromDock then
-                    best = consider(best, { toDock, rideLeg(t, dock, other), fromDock })
+            if dock.world.continent == continent and other.world.continent == continent then
+                add(dock); add(other)
+                rides[dock] = rides[dock] or {}
+                table.insert(rides[dock], { t = t, to = other })
+            end
+        end
+    end
+    local flights = {}
+    for _, f in ipairs(opts.flights or {}) do
+        if f.world and f.world.continent == continent then add(f); flights[f] = true end
+    end
+
+    -- Dijkstra (few nodes, so a plain scan for the next one is fine).
+    local cost, leg, prev, done = { [1] = 0 }, {}, {}, {}
+    while true do
+        local u, best
+        for i = 1, #nodes do
+            if not done[i] and cost[i] and (not best or cost[i] < best) then u, best = i, cost[i] end
+        end
+        if not u or u == 2 then break end
+        done[u] = true
+        local here = nodes[u]
+        local function relax(v, l, penalty)
+            local c = best + l.seconds + (penalty or 0)
+            if not done[v] and (not cost[v] or c < cost[v]) then cost[v], leg[v], prev[v] = c, l, u end
+        end
+        for v = 2, #nodes do
+            if v ~= u then
+                local w = walkLeg(here, nodes[v], speed)
+                if w then relax(v, w) end
+            end
+        end
+        for _, r in ipairs(rides[here] or {}) do
+            relax(index[r.to], rideLeg(r.t, here, r.to), Travel.WORTH_IT)
+        end
+        if flights[here] then
+            for other in pairs(flights) do
+                local hop = other ~= here and dist(here.world, other.world)
+                if hop then
+                    relax(index[other], { kind = "fly", from = here, to = other,
+                        seconds = Travel.FLY_OVERHEAD + hop * Travel.FLY_DETOUR / Travel.FLY_SPEED }, Travel.WORTH_IT)
                 end
             end
         end
     end
-    for _, a in ipairs(nearest(opts.flights, from.world, Travel.NEAREST)) do
-        for _, b in ipairs(nearest(opts.flights, target.world, Travel.NEAREST)) do
-            if a ~= b then
-                local toA = walkLeg(from, a, speed)
-                local hop = dist(a.world, b.world)
-                local fromB = walkLeg(b, target, speed)
-                if toA and hop and fromB then
-                    local fly = { kind = "fly", from = a, to = b,
-                        seconds = Travel.FLY_OVERHEAD + hop * Travel.FLY_DETOUR / Travel.FLY_SPEED }
-                    best = consider(best, { toA, fly, fromB })
-                end
-            end
-        end
+    if not cost[2] then return nil end
+    local legs, v = {}, 2
+    while v ~= 1 do
+        table.insert(legs, 1, leg[v])
+        v = prev[v]
     end
-    return best
+    -- Walks of no distance (off one boat, onto the next) aren't steps.
+    for i = #legs, 1, -1 do
+        if #legs > 1 and legs[i].kind == "walk" and (legs[i].distance or 0) < 1 then table.remove(legs, i) end
+    end
+    return { legs = legs, seconds = total(legs) }
 end
 
 --- Plan a journey.

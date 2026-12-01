@@ -604,10 +604,36 @@ function QuestieData.IsQuick(questID)
     if get("Quest", questID, "triggerEnd") then return false end -- go somewhere, escort...
     local objectives = get("Quest", questID, "objectives")
     if type(objectives) == "table" then
-        for _, kind in ipairs({ 1, 2, 3 }) do -- creatures, objects, items
+        -- creatures, objects, items, reputation, kill credit, spell
+        for _, kind in ipairs({ 1, 2, 3, 4, 5, 6 }) do
             local list = objectives[kind]
             if type(list) == "table" and next(list) ~= nil then return false end
         end
+    end
+    return true
+end
+
+--- A delivery: nothing to do (QuestieData.IsQuick) and handed in to someone
+--- other than whoever gave it, so having it means it's ready to hand in.
+--- (A quest handed back to its giver with nothing to count, like searching
+--- a farmhouse, still asks for something first.)
+function QuestieData.IsDelivery(questID)
+    if not QuestieData.IsQuick(questID) then return false end
+    local function ids(field)
+        local set, any = {}, false
+        local list = get("Quest", questID, field)
+        for kind = 1, 3 do -- creatures, objects, items
+            for _, id in ipairs(type(list) == "table" and type(list[kind]) == "table" and list[kind] or {}) do
+                set[kind .. ":" .. id], any = true, true
+            end
+        end
+        return set, any
+    end
+    local starters = ids("startedBy")
+    local finishers, anyFinisher = ids("finishedBy")
+    if not anyFinisher then return false end
+    for key in pairs(finishers) do
+        if starters[key] then return false end
     end
     return true
 end

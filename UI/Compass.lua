@@ -304,7 +304,7 @@ function Compass.PlayerNow()
     if not pos or type(facing) ~= "number" then return nil end
     local world = ns.GameApi.GetWorldPosition(pos.mapID, pos.x, pos.y)
     if not world then return nil end
-    return { mapID = pos.mapID, world = world }, facing
+    return { mapID = pos.mapID, x = pos.x, y = pos.y, world = world }, facing
 end
 
 --- Redraw the bar for where you are and face now.
