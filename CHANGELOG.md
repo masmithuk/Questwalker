@@ -4,6 +4,9 @@ All notable changes are recorded here. The format follows [Keep a Changelog](htt
 
 ## [0.9.16] - 2026-12-01
 
+### Fixed
+- **The arrow pointing at the wrong zone for "go somewhere" quests.** For quests like Resupplying the Excavation (find Huldar on a road in Loch Modan) the guide used the game's quest marker, which for a quest in another zone is the next stop on the game's own route: a city exit, then a harbour. It now uses Questie's record of where the objective is done and lets the arrow plan the way there. The game's marker is still used when it's on the same map as the quest's spot, where it's the most precise.
+
 ### Added
 - **Players nearby.** A new **Players** button in the guide window (or `/qw players`) runs a /who for players within a few levels of you in your zone and lists them, saying whether the zone is busy (a layer swap could help when mobs are scarce) or quiet (ask in chat for group quests). For each player:
   - **Whisper** opens your chat box with a ready message, either asking to group for the quest you're on or asking for an invite to swap layers. You press Enter; nothing is sent for you.

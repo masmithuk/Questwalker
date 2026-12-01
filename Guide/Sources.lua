@@ -308,11 +308,22 @@ local function objectiveStep(ctx, questID, quest)
             targets[#targets + 1] = t
         end
     else
-        point = withWorld(ns.GameApi.GetQuestWaypoint(questID))
-        if not point then
-            local actor
-            actor, point = nearestActor(ctx.origin, ns.QuestieData.GetObjectiveTargets(questID))
-            label = actor and actor.name
+        -- Questie's places first: the creatures, objects or items, or for a
+        -- "go somewhere" objective the spot where it's done.
+        local candidates = ns.QuestieData.IsReady() and ns.QuestieData.GetObjectiveTargets(questID) or {}
+        local trigger = ns.QuestieData.IsReady() and ns.QuestieData.GetTriggerTarget(questID)
+        if trigger then candidates[#candidates + 1] = trigger end
+        local actor
+        actor, point = nearestActor(ctx.origin, candidates)
+        label = actor and actor.name
+        -- The game's own marker is the most precise when it's the quest's
+        -- spot, so it wins on the same map as Questie's. On another map
+        -- it's a stop on the game's own route (a city exit, a harbour), not
+        -- the quest, so Questie's place is used instead. With nothing from
+        -- Questie, it's all there is.
+        local waypoint = ns.GameApi.GetQuestWaypoint(questID)
+        if waypoint and (not point or waypoint.mapID == point.mapID) then
+            point, label = withWorld(waypoint), nil
         end
     end
     local lines = { quest.title }

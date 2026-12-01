@@ -67,6 +67,34 @@ return {
         T.eq(fixtures.findStep(state, "complete:101").target.x, 0.3)
     end },
 
+    { "a go-somewhere objective in another zone: Questie's spot, not the game's route stop", function(T)
+        local ns, mock = T.fresh()
+        local db = fixtures.durotar(mock)
+        -- Like Resupplying the Excavation: find Huldar on a road in another zone.
+        db.Quest[106].requiredClasses = nil
+        db.Quest[106].objectives = nil
+        db.Quest[106].triggerEnd = { "Find Huldar, Miran, and Saean", { [17] = { { 56.4, 66.0 } } } }
+        fixtures.addToLog(mock, 106, "Resupplying the Excavation", false, { "Find Huldar, Miran, and Saean" })
+        mock.questWaypoints[106] = { mapID = 1411, x = 0.9, y = 0.5 } -- the game's route: out of this zone
+        local state = fixtures.login(ns)
+        local step = fixtures.findStep(state, "complete:106")
+        T.truthy(step, "objective step")
+        T.eq(step.target.mapID, 1413, "the road in the other zone")
+        T.eq(step.target.x, 0.564)
+    end },
+
+    { "the game's marker still wins when it's on the same map as Questie's spot", function(T)
+        local ns, mock = T.fresh()
+        local db = fixtures.durotar(mock)
+        db.Quest[106].requiredClasses = nil
+        db.Quest[106].objectives = nil
+        db.Quest[106].triggerEnd = { "Find Huldar", { [17] = { { 56.4, 66.0 } } } }
+        fixtures.addToLog(mock, 106, "Resupplying the Excavation", false, { "Find Huldar" })
+        mock.questWaypoints[106] = { mapID = 1413, x = 0.56, y = 0.67 }
+        local state = fixtures.login(ns)
+        T.eq(fixtures.findStep(state, "complete:106").target.x, 0.56)
+    end },
+
     { "turning in unlocks the follow-up quest", function(T)
         local ns, mock = T.fresh()
         fixtures.durotar(mock)

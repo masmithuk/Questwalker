@@ -250,6 +250,22 @@ local function spawnsOf(entity, id)
     return points
 end
 
+--- Where a "go somewhere" objective is done (QuestieDB triggerEnd: find
+--- someone, explore a place, reach a spot), as an actor with points, or nil.
+function QuestieData.GetTriggerTarget(questID)
+    local trigger = get("Quest", questID, "triggerEnd")
+    if type(trigger) ~= "table" or type(trigger[2]) ~= "table" then return nil end
+    local points = {}
+    for areaID, coords in pairs(trigger[2]) do
+        for _, c in ipairs(coords) do
+            local p = ns.ZoneMap.ToMapPoint(areaID, c[1], c[2])
+            if p then points[#points + 1] = p end
+        end
+    end
+    if #points == 0 then return nil end
+    return { kind = "area", id = questID, name = type(trigger[1]) == "string" and trigger[1] or nil, points = points }
+end
+
 --- People and objects that matter for a quest, each with its spawn points.
 -- @param field "startedBy" | "finishedBy"
 local function actors(questID, field, faction)
