@@ -270,7 +270,35 @@ function Navigator.Replan(world, mapID)
         if pending < 3 then return end
     end
     pending = 0
+    local changed = planKind ~= newShape
     plan, planKind = fresh, newShape
+    -- The guide window says how to travel too: refresh it when that changes.
+    if changed and ns.GuideFrame and ns.Engine and ns.Engine.state then
+        ns.Util.Protect("guide travel", function() ns.GuideFrame.Update(ns.Engine.state) end)
+    end
+end
+
+--- Tests only: use this plan, and stop replanning.
+function Navigator._SetPlanForTest(p)
+    plan, planKind, sinceReplan = p, shape(p), -math.huge
+end
+
+--- The journey in words, one line per tram/boat/zeppelin/flight/hearth
+--- (walking is left to the arrow). Empty when it's just a walk.
+function Navigator.TravelLines()
+    local lines = {}
+    if not (plan and target) then return lines end
+    for _, leg in ipairs(plan.legs) do
+        if leg.kind ~= "walk" then
+            local main, from = Navigator.Describe(leg, target.title)
+            if leg.kind == "ride" then
+                lines[#lines + 1] = from and from ~= "" and L.NAV_STEP_FROM_FMT:format(main, from) or main
+            else
+                lines[#lines + 1] = main .. (from and (" " .. from) or "")
+            end
+        end
+    end
+    return lines
 end
 
 ---------------------------------------------------------------------------
@@ -380,6 +408,12 @@ function Navigator.Draw()
         end
         if leg.kind == "walk" then
             main = d and rel and Navigator.Instruction(rel, d) or ""
+            -- Walking to a dock or flight master: say what it's for.
+            local nextLeg = plan.legs[2]
+            if nextLeg and nextLeg.kind ~= "walk" and nextLeg.kind ~= "hearth" then
+                local nextMain, nextFrom = Navigator.Describe(nextLeg, target.title)
+                detail = nextMain .. (nextFrom and nextFrom ~= "" and (" - " .. nextFrom) or "")
+            end
         elseif d and d > LEG_DONE and rel then
             -- On your way to the flight master or dock: say what's next.
             detail = (main or "") .. (detail and (" - " .. detail) or "")

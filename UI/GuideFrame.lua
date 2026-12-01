@@ -79,6 +79,13 @@ function GuideFrame.CurrentText(step)
             lines[#lines + 1] = Util.Color("muted", "  " .. line)
         end
     end
+    -- How to get there, when it's more than a walk: "Take the tram to...".
+    local travel = ns.Navigator and ns.Navigator.TravelLines and step.target and ns.Navigator.TravelLines() or {}
+    for k, line in ipairs(travel) do
+        local text = k == 1 and L.GUIDE_TRAVEL_FMT:format(line)
+            or L.GUIDE_TRAVEL_THEN_FMT:format(line:sub(1, 1):lower() .. line:sub(2))
+        lines[#lines + 1] = Util.Color("accent", text)
+    end
     if not step.target and not step.noArrow then
         lines[#lines + 1] = Util.Color("muted", L.GUIDE_NO_LOCATION)
     end

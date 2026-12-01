@@ -159,4 +159,30 @@ return {
         ns.Commands.Handle("arrow")
         T.contains(mock.printed[#mock.printed], "arrow: ")
     end },
+
+    { "trams, boats and flights are spelled out in the guide and on the arrow", function(T)
+        local ns, mock = T.fresh()
+        fixtures.durotar(mock)
+        mock.player.facing = 0
+        fixtures.login(ns)
+        ns.Navigator.Draw()
+        local step = ns.Engine.state.steps[1]
+        T.truthy(step and step.target, "a step with a place")
+        -- A plan: walk to the tram, ride it, walk on.
+        local dock = { name = "Deeprun Tram", world = step.target.world }
+        local far = { name = "Stormwind side", world = step.target.world }
+        ns.Navigator._SetPlanForTest({ seconds = 200, legs = {
+            { kind = "walk", to = dock, seconds = 30, distance = 200 },
+            { kind = "ride", ride = "tram", from = dock, to = far, seconds = 75 },
+            { kind = "fly", from = far, to = { name = "Auberdine", world = step.target.world }, seconds = 90 },
+        } })
+        local lines = ns.Navigator.TravelLines()
+        T.eq(lines[1], "Take the tram to Stormwind side (from Deeprun Tram)")
+        T.eq(lines[2], "Fly to Auberdine from Stormwind side")
+        local text = ns.GuideFrame.CurrentText(step)
+        T.contains(text, "Travel: Take the tram to Stormwind side")
+        T.contains(text, "then fly to Auberdine")
+        ns.Navigator.Draw()
+        T.contains(ns.Navigator.view.detail, "Take the tram to Stormwind side")
+    end },
 }
