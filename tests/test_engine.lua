@@ -400,6 +400,73 @@ return {
         T.eq(state.steps[1].zoneChange, nil)
     end },
 
+    { "a step in a zone well above your level warns you, once in chat", function(T)
+        local ns, mock = T.fresh()
+        fixtures.durotar(mock, { level = 6 })
+        fixtures.login(ns)
+        ns.Engine.ResetDangerSaid()
+        local ctx = { profile = { level = 6 } }
+        local step = { key = "turnin:1", title = "Turn in to Barrens Scout", lines = { "A quest" },
+                       target = { mapID = 1413 } }
+        local before = #mock.printed
+        ns.Engine.AnnotateDangers(ctx, { step })
+        T.eq(step.lines[1], "The Barrens is level 10-25 (you're 6) - stick to the road.")
+        T.eq(step.danger.zone, "The Barrens")
+        T.eq(#mock.printed, before + 1, "said in chat")
+        T.contains(mock.printed[#mock.printed], "The Barrens is level 10-25")
+        ns.Engine.AnnotateDangers(ctx, { step })
+        T.eq(#step.lines, 2, "the line isn't added twice")
+        T.eq(#mock.printed, before + 1, "said in chat once")
+    end },
+
+    { "the warning sits alongside the zone-change line without piling up", function(T)
+        local ns = T.fresh()
+        local ctx = { profile = { level = 6 } }
+        local step = { key = "b", lines = { "You've out-levelled Durotar - head to The Barrens.", "A quest" },
+                       target = { mapID = 1413 } }
+        ns.Engine.AnnotateDangers(ctx, { step })
+        ns.Engine.AnnotateDangers(ctx, { step })
+        T.eq(#step.lines, 3, "one warning line, however often it's planned")
+    end },
+
+    { "a stop on the way doesn't hide the warning for the step you're heading for", function(T)
+        local ns, mock = T.fresh()
+        ns.Engine.ResetDangerSaid()
+        local ctx = { profile = { level = 6 } }
+        local stop = { key = "accept:1", title = "Talk to Gornek", lines = {}, target = { mapID = 1411 },
+                       onTheWayTo = "turnin:2" }
+        local dest = { key = "turnin:2", title = "Turn in to Barrens Scout", lines = {}, target = { mapID = 1413 } }
+        local before = #mock.printed
+        ns.Engine.AnnotateDangers(ctx, { stop, dest })
+        T.eq(stop.danger, nil, "Durotar is fine")
+        T.eq(dest.danger.zone, "The Barrens")
+        T.eq(#mock.printed, before + 1, "said for the step you're heading for")
+    end },
+
+    { "Wetlands at 16: warns at 16 and 17, not at 18; caves use their zone", function(T)
+        local ns, mock = T.fresh()
+        mock.maps[1437] = { name = "Wetlands", continent = 0, offset = 5000, noZone = true }
+        mock.maps[9001] = { name = "Some Cave", continent = 0, offset = 5000, noZone = true, parent = 1437 }
+        local function at(level, mapID)
+            return ns.Engine.ZoneAboveLevel({ profile = { level = level } }, { target = { mapID = mapID } })
+        end
+        T.eq(at(16, 1437).min, 20)
+        T.truthy(at(17, 1437), "17")
+        T.eq(at(18, 1437), nil, "18")
+        T.eq(at(16, 9001).zone, "Wetlands", "a cave in the Wetlands")
+        mock.maps[1437], mock.maps[9001] = nil, nil
+    end },
+
+    { "no danger warning for a zone near your level, or one with no known range", function(T)
+        local ns = T.fresh()
+        local function at(level, step) return ns.Engine.ZoneAboveLevel({ profile = { level = level } }, step) end
+        T.eq(at(8, { target = { mapID = 1413 } }), nil, "Barrens at 8")
+        T.eq(at(3, { target = { mapID = 1411 } }), nil, "Durotar at 3")
+        T.eq(at(3, { target = { mapID = 1414 } }), nil, "Kalimdor")
+        T.eq(at(3, { title = "no target" }), nil)
+        T.truthy(at(7, { target = { mapID = 1413 } }), "Barrens at 7")
+    end },
+
     { "a new character starts on its guide's first quest", function(T)
         local ns, mock = T.fresh()
         mock.player.race = { "Orc", "Orc", 2 }

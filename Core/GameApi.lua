@@ -214,6 +214,14 @@ function GameApi.GetMapName(mapID)
     return info and ns.Util.SafeString(info.name) or nil
 end
 
+--- The map a map sits inside (a cave's zone, a zone's continent), or nil.
+function GameApi.GetParentMapID(mapID)
+    local info = C_Map and safe(C_Map.GetMapInfo, mapID)
+    local parent = info and num(info.parentMapID)
+    if parent and parent > 0 and parent ~= mapID then return parent end
+    return nil
+end
+
 --- Name of an area (zone) ID, used to match QuestieDB zones to maps.
 function GameApi.GetAreaName(areaID)
     return C_Map and ns.Util.SafeString(safe(C_Map.GetAreaInfo, areaID)) or nil

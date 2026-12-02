@@ -2,6 +2,11 @@
 
 All notable changes are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [0.9.23] - 2026-12-02
+
+### Added
+- **Dangerous-zone warning.** When the next step is in a zone that starts 3 or more levels above you, such as a level 16 hand-in at Dun Modr in the Wetlands (20-30), the step says so and tells you to stick to the road. It's also said once in chat per zone each session, for the step you're heading for even when there are stops on the way. Caves and sub-zones use the zone they're in.
+
 ## [0.9.22] - 2026-12-01
 
 ### Fixed

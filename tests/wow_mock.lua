@@ -423,7 +423,7 @@ function mock.install()
         end,
         GetMapInfo = function(mapID)
             local m = mock.maps[mapID]
-            return m and { mapID = mapID, name = m.name }
+            return m and { mapID = mapID, name = m.name, parentMapID = m.parent }
         end,
         GetAreaInfo = function(areaID) return areaName(areaID) end,
         GetFallbackWorldMapID = function() return 947 end,

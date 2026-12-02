@@ -192,6 +192,7 @@ function Engine.Replan()
     -- Already standing on a "go to" spot: tick it off (which plans again).
     if Engine.Arrived(first, origin) and Engine.MarkDone(first.key) then return end
     Engine.AnnotateZoneChange(ctx, first)
+    Engine.AnnotateDangers(ctx, state.steps)
     -- A stop on the way keeps the step you're heading for as the current one.
     state.currentKey = first and (first.onTheWayTo or first.key) or nil
     ns.Waypoints.Set(state.steps, guideSettings().waypoints)
@@ -245,6 +246,63 @@ function Engine.AnnotateZoneChange(ctx, step)
         ns.Util.Print(ns.L.ZONE_CHANGE_CHAT_FMT:format(change.from, change.to, step.title))
     end
 end
+
+--- Warn when a step's zone starts this many levels or more above you.
+Engine.DANGER_GAP = 3
+
+local dangerSaid = {} -- zone name -> true once said in chat this session
+
+--- Level range of the zone a map is in: the map's own, or that of the
+--- zone it sits inside (a cave, a sub-zone). Returns name, range or nil.
+local function zoneRange(mapID)
+    for _ = 1, 3 do
+        if not mapID then return nil end
+        local name = ns.GameApi.GetMapName(mapID)
+        local range = name and ns.Data.Zones[name]
+        if range then return name, range end
+        mapID = ns.GameApi.GetParentMapID(mapID)
+    end
+    return nil
+end
+
+--- The zone a step leads into, when it starts well above your level.
+--- Returns { zone = name, min = n, max = n } or nil (also for zones with
+--- no known range).
+function Engine.ZoneAboveLevel(ctx, step)
+    local target = step and step.target
+    local level = ctx and ctx.profile and ctx.profile.level
+    if not target or not target.mapID or not level then return nil end
+    local name, range = zoneRange(target.mapID)
+    if not range or range.min < level + Engine.DANGER_GAP then return nil end
+    return { zone = name, min = range.min, max = range.max }
+end
+
+--- Put the warning line on every step that leads somewhere dangerous for
+--- your level, and say it once per zone per session in chat for the step
+--- you're heading for (past any stops on the way).
+function Engine.AnnotateDangers(ctx, steps)
+    local first = steps and steps[1]
+    local headingFor = first and (first.onTheWayTo or first.key)
+    for _, step in ipairs(steps or {}) do
+        local danger = Engine.ZoneAboveLevel(ctx, step)
+        if danger then
+            local level = ctx.profile.level
+            local line = ns.L.DANGER_FMT:format(danger.zone, danger.min, danger.max, level)
+            step.lines = step.lines or {}
+            local present = false
+            for _, l in ipairs(step.lines) do if l == line then present = true end end
+            if not present then table.insert(step.lines, 1, line) end
+            step.danger = danger
+            if step.key == headingFor and not dangerSaid[danger.zone] then
+                dangerSaid[danger.zone] = true
+                ns.Util.Print(ns.L.DANGER_CHAT_FMT:format(danger.zone, danger.min, danger.max, level, step.title or "?"))
+            end
+        end
+    end
+end
+
+--- Forget which zones have been warned about (tests).
+function Engine.ResetDangerSaid() dangerSaid = {} end
 
 --- Has the player arrived at a "go to" step's spot?
 function Engine.Arrived(step, origin)
