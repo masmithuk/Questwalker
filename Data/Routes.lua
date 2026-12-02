@@ -30,6 +30,9 @@
                    away, so it's only picked up when it's on the way
       maxDetour    skip quests whose objectives are further than this many
                    yards from their quest giver (0 = no limit)
+      timeOrder    1 = choose the next step by time for the XP: getting there
+                   at your speed plus finishing its quests, against their XP
+                   (Speedrun); 0 = nearest first
 
     Zone/level data comes from the RankedBoost WoW Forever leveling guide and
     Warcraft Wiki (Nov 2026). Shen'dralas had no confirmed level range at

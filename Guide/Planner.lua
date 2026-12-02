@@ -19,6 +19,15 @@
       manual    true when the player must click Done
       bonus     yards this step is treated as closer than it is (set by
                 the mode's rules: hand-ins, story follow-ups, dungeon quests)
+      xp, secondsLeft
+                optional, for ordering by time: the XP the step's quests give
+                and the seconds still needed to finish them from this step
+
+    Ordering by time (Speedrun): given `timing`, a step costs the seconds
+    to get there, plus the seconds to finish its quests, minus the time
+    their XP would take at the typical rate on offer. So a long run to a
+    delivery and a nearby kill quest are compared by which is quicker for
+    the XP, and a mount or travel form makes the run cheaper.
 ]]
 
 local _, ns = ...
@@ -220,7 +229,9 @@ function Planner.GroupObjectives(steps, radius, origin)
 end
 
 --- Yards between two world positions, with penalties for the unknown.
-function Planner.Cost(from, step)
+--- With `timing` = { speed = yards a second, xpPerSecond = typical rate },
+--- seconds instead (see "Ordering by time" above).
+function Planner.Cost(from, step, timing)
     local to = step.target and step.target.world
     local cost
     if not from or not to then
@@ -230,7 +241,13 @@ function Planner.Cost(from, step)
     else
         cost = ns.Util.Distance(from, to)
     end
-    return cost - (step.bonus or 0)
+    cost = cost - (step.bonus or 0)
+    if not timing then return cost end
+    local seconds = cost / timing.speed
+    if step.xp and step.secondsLeft and (timing.xpPerSecond or 0) > 0 then
+        seconds = seconds + step.secondsLeft - step.xp / timing.xpPerSecond
+    end
+    return seconds
 end
 
 local function better(a, costA, b, costB)
@@ -246,7 +263,8 @@ end
 -- @param pinnedKey key of the current step; kept first while it exists
 --                 so the route doesn't jump around as you walk
 -- @param limit    maximum number of steps to return
-function Planner.Order(origin, steps, pinnedKey, limit)
+-- @param timing   optional: order by time (see Planner.Cost)
+function Planner.Order(origin, steps, pinnedKey, limit, timing)
     local remaining = {}
     for i = 1, #steps do remaining[i] = steps[i] end
 
@@ -268,9 +286,9 @@ function Planner.Order(origin, steps, pinnedKey, limit)
     end
 
     while #remaining > 0 and #ordered < (limit or math.huge) do
-        local bestIndex, bestCost = 1, Planner.Cost(position, remaining[1])
+        local bestIndex, bestCost = 1, Planner.Cost(position, remaining[1], timing)
         for i = 2, #remaining do
-            local cost = Planner.Cost(position, remaining[i])
+            local cost = Planner.Cost(position, remaining[i], timing)
             if better(remaining[i], cost, remaining[bestIndex], bestCost) then
                 bestIndex, bestCost = i, cost
             end

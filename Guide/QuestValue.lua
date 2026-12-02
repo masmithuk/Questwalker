@@ -11,12 +11,16 @@
            adjustment for your level).
 
     Time   seconds =
-             travel  (quest giver -> nearest objective -> hand-in) / run speed
+             travel  (quest giver -> nearest objective -> hand-in) / run speed,
+                     faster with a mount or a travel form (Character.TravelSpeed)
            + work    for each objective: how many it asks for (the number in
                      the quest text, or 8) x seconds per kill / item / object.
                      Elites count as several kills, and items are assumed to
                      drop from about two kills in three.
            + a fixed overhead for talking, looting and reading.
+
+    The planner also orders Speedrun's steps by time with SecondsLeft: how
+    long each quest still takes from a step, set against its XP.
 
     Everything here is an estimate; it only has to rank quests sensibly
     against each other.
@@ -133,38 +137,61 @@ local function nearestPoint(from, actors)
     return best, bestDist
 end
 
---- Seconds walking: giver -> nearest objective -> hand-in.
-function QuestValue.TravelSeconds(questID, faction)
+--- Yards of a quest's two walks: giver -> nearest objective, and from
+--- there (or the giver) -> hand-in. Both 0 when the giver's not known.
+local function legs(questID, faction)
     local data = ns.QuestieData
     local starters = data.GetStarters(questID, faction)
     local start = starters[1] and starters[1].points and starters[1].points[1]
-    if not worldOf(start) then return 0 end
-    local giver = start.world
-    local yards = 0
-    local objective, toObjective = nearestPoint(giver, data.GetObjectiveTargets(questID))
-    local from = giver
-    if objective then
-        yards = yards + toObjective
-        from = objective.world
-    end
+    if not worldOf(start) then return 0, 0 end
+    local objective, toObjective = nearestPoint(start.world, data.GetObjectiveTargets(questID))
+    local from = objective and objective.world or start.world
     local finishers = data.GetFinishers and data.GetFinishers(questID, faction) or {}
     local _, toFinish = nearestPoint(from, finishers)
-    if toFinish then yards = yards + toFinish end
-    return yards / QuestValue.RUN_SPEED
+    return toObjective or 0, toFinish or 0
+end
+
+local function walkSeconds(yards, speed)
+    return yards / (QuestValue.RUN_SPEED * (speed or 1))
+end
+
+--- Seconds travelling: giver -> nearest objective -> hand-in.
+-- @param speed multiple of running speed (mount, travel form); default 1
+function QuestValue.TravelSeconds(questID, faction, speed)
+    local toObjective, toFinish = legs(questID, faction)
+    return walkSeconds(toObjective + toFinish, speed)
+end
+
+QuestValue.TURNIN_SECONDS = 15    -- talking to the quest giver and picking a reward
+
+--- Seconds still needed to finish a quest from a step of the given kind:
+---   ACCEPT   all of it (Minutes)
+---   COMPLETE the objectives not done yet, then the walk to the hand-in
+---   TURNIN   handing it in
+-- @param done  fraction of the objectives already done (COMPLETE), 0..1
+function QuestValue.SecondsLeft(questID, kind, faction, speed, done)
+    if kind == "TURNIN" then return QuestValue.TURNIN_SECONDS end
+    if kind == "ACCEPT" then return QuestValue.Minutes(questID, faction, speed) * 60 end
+    if kind == "COMPLETE" then
+        local _, toFinish = legs(questID, faction)
+        local left = 1 - math.max(0, math.min(1, done or 0))
+        return QuestValue.WorkSeconds(questID) * left + walkSeconds(toFinish, speed) + QuestValue.TURNIN_SECONDS
+    end
+    return nil
 end
 
 --- Estimated minutes to do the quest from its giver to its hand-in.
-function QuestValue.Minutes(questID, faction)
+function QuestValue.Minutes(questID, faction, speed)
     local seconds = QuestValue.OVERHEAD_SECONDS + QuestValue.WorkSeconds(questID)
-        + QuestValue.TravelSeconds(questID, faction)
+        + QuestValue.TravelSeconds(questID, faction, speed)
     return seconds / 60
 end
 
 --- XP per minute, or nil when the XP isn't known.
-function QuestValue.Rate(questID, level, faction)
+function QuestValue.Rate(questID, level, faction, speed)
     local xp = QuestValue.XP(questID, level)
     if not xp then return nil end
-    return xp / math.max(1, QuestValue.Minutes(questID, faction))
+    return xp / math.max(1, QuestValue.Minutes(questID, faction, speed))
 end
 
 --- The middle value of a list of numbers (nil for an empty list).

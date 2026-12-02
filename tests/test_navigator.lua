@@ -81,6 +81,18 @@ return {
         T.eq(#opts.flights, 1); T.eq(opts.flights[1].name, "Doras")
     end },
 
+    { "journeys are planned at the speed you can travel: on foot or mounted", function(T)
+        local ns, mock = T.fresh()
+        fixtures.durotar(mock)
+        fixtures.login(ns)
+        mock.skills = {}
+        T.eq(ns.Navigator.Options().speed, ns.Travel.RUN_SPEED, "on foot")
+        mock.skills = { { name = "Riding", skill = 75, max = 75 } }
+        local opts = ns.Navigator.Options()
+        T.eq(opts.speed, ns.Travel.RUN_SPEED * 1.6)
+        T.eq(opts.speedSource, "mount")
+    end },
+
     { "the tram is used to cross a continent when it's quicker", function(T)
         local ns = T.fresh()
         local tram = { ride = "tram", seconds = 75, a = place("Tinker Town tram", 100, 0), b = place("Dwarven District tram", 3000, 0) }

@@ -2,6 +2,13 @@
 
 All notable changes are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [0.9.24] - 2026-12-02
+
+### Changed
+- **Speedrun picks the next step by time.** Each step is weighed by how long it takes for its XP: the run there, the work its quests still need (the kills or items left, then the walk to the hand-in) and handing in, set against what that XP is worth at the typical rate on offer. So "finish this kill quest or run that delivery?" is decided by which is quicker for the XP, not just which is nearer. Story still goes nearest first. Guides can turn this on or off with the new `timeOrder` rule; the `rateBonus` nudge isn't used with it, so it isn't counted twice.
+- **Your travel speed counts.** The run there and each quest's travel time use your real speed: a mount (60%, or 100% for an epic one) once you can ride, or Ghost Wolf, Travel Form or Aspect of the Cheetah once you know them. Long deliveries get cheaper when you're fast, and the arrow weighs riding against flights at the same speed.
+- `/qw debug` shows the speed and typical XP per minute being used, and the first step's XP and time to finish. `/qw arrow` shows the travel speed.
+
 ## [0.9.23] - 2026-12-02
 
 ### Added

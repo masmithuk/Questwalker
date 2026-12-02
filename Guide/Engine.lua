@@ -137,6 +137,7 @@ function Engine.Replan()
     -- So is a step chosen there, until it's ticked off.
     if char.focusStep and char.done[char.focusStep] then char.focusStep = nil end
 
+    ctx.timing = Engine.Timing(ctx)
     local candidates = ns.Sources.Collect(ctx)
     local state = Engine.state
     local merged = ns.Planner.GroupObjectives(ns.Planner.Merge(candidates), nil, origin)
@@ -172,7 +173,8 @@ function Engine.Replan()
     for _, step in ipairs(merged) do
         if not step.passBy or step.key == pinned then route[#route + 1] = step end
     end
-    state.steps = ns.Planner.Order(origin, route, pinned, guideSettings().maxSteps)
+    if ctx.timing then Engine.TimeSteps(ctx, route) end
+    state.steps = ns.Planner.Order(origin, route, pinned, guideSettings().maxSteps, ctx.timing)
     -- Quest givers and hand-ins you pass on the way are done as you go
     -- (not when you've picked the step yourself).
     local chosen = (char.focusStep and pinned == char.focusStep) or ctx.focusQuest
@@ -181,6 +183,7 @@ function Engine.Replan()
             ctx.rules and ctx.rules.onTheWay or ON_THE_WAY_DEFAULT, guideSettings().maxSteps)
     end
     state.origin = origin
+    state.timing = ctx.timing
     state.log = ctx.log
     state.onHold = ctx.onHold or {}
     state.tooLow = ctx.tooLow or {}
@@ -205,6 +208,49 @@ function Engine.Replan()
     if questsChanged and ns.MainFrame then
         ns.MainFrame.RefreshIf("zones")
         ns.MainFrame.RefreshIf("steps")
+    end
+end
+
+--- Ordering by time (the guide's `timeOrder` rule): your travel speed and
+--- the typical XP per second on offer, or nil when it's off or there are
+--- no quest rates to compare against.
+function Engine.Timing(ctx)
+    local rules = ctx.rules or {}
+    if (rules.timeOrder or 0) ~= 1 or not ctx.rateMedian or ctx.rateMedian <= 0 then return nil end
+    local travel = ns.Character.TravelSpeed(ctx.profile)
+    return { speed = ns.Travel.RUN_SPEED * travel.multiplier, multiplier = travel.multiplier,
+             source = travel.source, xpPerSecond = ctx.rateMedian / 60 }
+end
+
+local TIMED_KINDS = { ACCEPT = true, COMPLETE = true, TURNIN = true }
+
+--- How much of a quest's objectives you've done (0..1).
+local function doneFraction(questID)
+    local objectives = ns.GameApi.GetObjectives(questID)
+    if #objectives == 0 then return 0 end
+    local done = 0
+    for _, o in ipairs(objectives) do if o.finished then done = done + 1 end end
+    return done / #objectives
+end
+
+--- Give each quest step its XP and the seconds left to finish its quests,
+--- for Planner.Cost. Steps whose XP or time isn't known keep neither.
+function Engine.TimeSteps(ctx, steps)
+    local level, faction = ctx.profile.level, ctx.profile.faction
+    local speed = ctx.timing.multiplier
+    for _, step in ipairs(steps) do
+        step.xp, step.secondsLeft = nil, nil
+        if TIMED_KINDS[step.kind] and step.questIDs and #step.questIDs > 0 then
+            local xp, left = 0, 0
+            for _, id in ipairs(step.questIDs) do
+                local x = ns.QuestValue.XP(id, level)
+                local s = ns.QuestValue.SecondsLeft(id, step.kind, faction, speed,
+                    step.kind == "COMPLETE" and doneFraction(id) or 0)
+                if not (x and s) then xp = nil; break end
+                xp, left = xp + x, left + s
+            end
+            if xp then step.xp, step.secondsLeft = xp, left end
+        end
     end
 end
 

@@ -181,7 +181,8 @@ end
 
 --- Everything Travel.Plan needs about this character.
 function Navigator.Options()
-    local faction = ns.Character.Detect().faction
+    local profile = ns.Character.Detect()
+    local faction = profile.faction
     local opts = { flights = {}, transports = {} }
     local known = charGuide().flights or {}
     if ns.QuestieData.IsReady() then
@@ -200,6 +201,12 @@ function Navigator.Options()
         opts.hearth = place(bind.mapID, bind.x, bind.y, bind.name)
     end
     opts.mounted = IsMounted and IsMounted() or false
+    -- You'll mount up (or shift) for the trip: weigh walking legs against
+    -- flights and boats at the speed you can actually travel.
+    local travel = ns.Character.TravelSpeed(profile)
+    opts.speed = math.max(opts.mounted and ns.Travel.MOUNT_SPEED or ns.Travel.RUN_SPEED,
+        ns.Travel.RUN_SPEED * travel.multiplier)
+    opts.speedSource = travel.source
     return opts
 end
 
@@ -502,7 +509,9 @@ function Navigator.RouteReport()
     lines[#lines + 1] = "to: " .. where(Navigator.lastDest or { name = target.title, mapID = target.map })
     local known = 0
     for _ in pairs(charGuide().flights or {}) do known = known + 1 end
-    lines[#lines + 1] = ("flight paths known: %d; transports: %d"):format(known, #(Navigator.Options().transports))
+    local opts = Navigator.Options()
+    lines[#lines + 1] = ("flight paths known: %d; transports: %d; travel speed: %.1f yd/s (%s)"):format(
+        known, #opts.transports, opts.speed, opts.speedSource or "on foot")
     local p = Navigator.lastPlan
     if not p then
         lines[#lines + 1] = "no way there found"

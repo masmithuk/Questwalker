@@ -341,4 +341,90 @@ return {
         T.eq(ns.QuestValue.TravelSeconds(160, "Horde"), 0)
         T.truthy(ns.QuestValue.TravelSeconds(161, "Horde") > 60, "there and back is a long walk")
     end },
+
+    { "a faster character spends less time travelling, so far quests pay better", function(T)
+        local ns, _, db = setup(T, "efficient", 23, true)
+        db.Quest[161] = { name = "Far Away", startedBy = { { 1002 } }, finishedBy = { { 1002 } }, questLevel = 23,
+                          objectives = { { { 2002 } } } }
+        local walk = ns.QuestValue.TravelSeconds(161, "Horde")
+        T.eq(ns.QuestValue.TravelSeconds(161, "Horde", 1.6), walk / 1.6)
+        T.truthy(ns.QuestValue.Rate(161, 23, "Horde", 1.6) > ns.QuestValue.Rate(161, 23, "Horde"), "rate")
+    end },
+
+    { "Speedrun orders by time, Story by distance", function(T)
+        local ns = T.fresh()
+        local profile = { classFile = "WARRIOR", level = 20 }
+        local efficient = ns.GuideFormat.BASES.efficient
+        T.eq(efficient.timeOrder, 1)
+        T.eq(ns.GuideFormat.BASES.story.timeOrder, 0)
+        local timing = ns.Engine.Timing({ rules = efficient, rateMedian = 600, profile = profile })
+        T.eq(timing.speed, ns.Travel.RUN_SPEED)
+        T.eq(timing.xpPerSecond, 10)
+        T.eq(ns.Engine.Timing({ rules = ns.GuideFormat.BASES.story, rateMedian = 600, profile = profile }), nil)
+        T.eq(ns.Engine.Timing({ rules = efficient, profile = profile }), nil, "no rates to compare")
+    end },
+
+    { "a Speedrun plan is timed end to end", function(T)
+        local ns, mock = setup(T, "efficient", 5, true)
+        local state = fixtures.login(ns)
+        local timed = 0
+        for _, step in ipairs(state.steps) do
+            if step.secondsLeft then timed = timed + 1 end
+        end
+        T.truthy(#state.steps > 0, "a plan")
+        T.truthy(timed > 0, "its quest steps are timed")
+        _G.C_QuestLog = _G.C_QuestLog or {}
+        SlashCmdList.QUESTWALKER("debug")
+        T.contains(table.concat(mock.printed, "\n"), "ordering by time: 7.0 yd/s (on foot)")
+    end },
+
+    { "quest steps get their XP and the time left to finish them", function(T)
+        local ns, _, db = setup(T, "efficient", 23, true)
+        db.Quest[161] = { name = "Far Away", startedBy = { { 1002 } }, finishedBy = { { 1002 } }, questLevel = 23,
+                          objectives = { { { 2002 } } } }
+        local ctx = { profile = { classFile = "WARRIOR", level = 23, faction = "Horde" },
+                      timing = { multiplier = 1 } }
+        local accept = { kind = "ACCEPT", questIDs = { 161 } }
+        local complete = { kind = "COMPLETE", questIDs = { 161 } }
+        local turnin = { kind = "TURNIN", questIDs = { 161 } }
+        local train = { kind = "TRAIN" }
+        ns.Engine.TimeSteps(ctx, { accept, complete, turnin, train })
+        T.truthy(accept.xp and accept.xp > 0, "xp")
+        T.eq(turnin.secondsLeft, ns.QuestValue.TURNIN_SECONDS)
+        T.truthy(accept.secondsLeft > complete.secondsLeft, "accepting has it all still to do")
+        T.truthy(complete.secondsLeft > turnin.secondsLeft)
+        T.eq(train.xp, nil)
+        -- Half the objectives done: half the work left.
+        local full = complete.secondsLeft
+        local half = ns.QuestValue.SecondsLeft(161, "COMPLETE", "Horde", 1, 0.5)
+        T.truthy(math.abs((full - half) - ns.QuestValue.WorkSeconds(161) / 2) < 1e-6, "half the work")
+    end },
+
+    { "travel speed: on foot, mounts, and class travel forms", function(T)
+        local ns, mock = T.fresh()
+        local function speed(classFile, level)
+            local s = ns.Character.TravelSpeed({ classFile = classFile, level = level })
+            return s.multiplier, s.source
+        end
+        mock.skills = {}
+        _G.IsSpellKnown = function() return false end
+        T.eq(speed("WARRIOR", 16), 1, "on foot")
+        mock.skills = { { name = "Riding", skill = 75, max = 75 } }
+        T.eq(speed("WARRIOR", 40), 1.6, "a mount")
+        T.eq(select(2, speed("WARRIOR", 40)), "mount")
+        mock.skills = { { name = "Riding", skill = 150, max = 150 } }
+        T.eq(speed("WARRIOR", 60), 2, "an epic mount")
+        mock.skills = {}
+        T.eq(speed("SHAMAN", 20), 1, "Ghost Wolf not trained yet")
+        _G.IsSpellKnown = function(id) return id == 2645 end
+        T.eq(speed("SHAMAN", 20), 1.4, "Ghost Wolf")
+        T.eq(select(2, speed("SHAMAN", 20)), "Ghost Wolf")
+        mock.skills = { { name = "Riding", skill = 75, max = 75 } }
+        T.eq(speed("SHAMAN", 40), 1.6, "the mount is faster")
+        mock.skills = {}
+        _G.IsSpellKnown = nil
+        T.eq(speed("DRUID", 30), 1.4, "no spell API: going by level")
+        T.eq(speed("DRUID", 29), 1, "too low for Travel Form")
+        T.eq(speed("HUNTER", 20), 1.3, "Aspect of the Cheetah")
+    end },
 }

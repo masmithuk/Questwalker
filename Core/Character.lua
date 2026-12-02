@@ -105,3 +105,32 @@ function Character.Detect(api)
         isNewCombo = isNewCombo,
     }
 end
+
+-- Mount speeds as a multiple of running speed, by riding skill needed.
+Character.MOUNTS = {
+    { skill = 150, speed = 2.0, source = "epic mount" },
+    { skill = 75,  speed = 1.6, source = "mount" },
+}
+
+--- How fast you can get around out of combat, as a multiple of running
+--- speed: your mount if you can ride, or your class's travel form or
+--- aspect once you know it, whichever is faster.
+-- @param profile { classFile, level }
+-- @return { multiplier = n, source = "mount" / ability name / nil }
+function Character.TravelSpeed(profile)
+    local best = { multiplier = 1 }
+    local riding = ns.GameApi.RidingSkill()
+    for _, m in ipairs(Character.MOUNTS) do
+        if riding >= m.skill then
+            best = { multiplier = m.speed, source = m.source }
+            break
+        end
+    end
+    local class = profile and ns.Data.Classes[profile.classFile or ""]
+    local t = class and class.travel
+    if t and t.speed > best.multiplier and (profile.level or 0) >= t.level then
+        local known = ns.GameApi.KnowsSpell(t.spell)
+        if known ~= false then best = { multiplier = t.speed, source = t.name } end
+    end
+    return best
+end

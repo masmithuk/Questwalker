@@ -617,8 +617,10 @@ function Sources.FilterByRate(doable, ctx)
     ctx.rates, ctx.rateMedian = {}, nil
     if (rules.minRate or 0) <= 0 and (rules.rateBonus or 0) <= 0 then return doable end
     local values = {}
+    -- A mount or travel form makes quests with long walks worth more.
+    local speed = ns.Character.TravelSpeed(ctx.profile).multiplier
     for _, id in ipairs(doable) do
-        local rate = ns.QuestValue.Rate(id, ctx.profile.level, ctx.profile.faction)
+        local rate = ns.QuestValue.Rate(id, ctx.profile.level, ctx.profile.faction, speed)
         if rate then
             ctx.rates[id] = rate
             values[#values + 1] = rate
@@ -703,9 +705,10 @@ local function acceptBonus(ctx, questID, listPosition)
     if (rules.chainBonus or 0) > 0 and ns.QuestieData.IsFollowUp(questID) then
         bonus = bonus + rules.chainBonus
     end
-    -- Speedrun: quests that pay well for their time come first.
+    -- Speedrun: quests that pay well for their time come first (ordering
+    -- by time already weighs this, so it's not counted twice).
     local rate = ctx.rates and ctx.rates[questID]
-    if (rules.rateBonus or 0) > 0 and rate and ctx.rateMedian and ctx.rateMedian > 0 then
+    if not ctx.timing and (rules.rateBonus or 0) > 0 and rate and ctx.rateMedian and ctx.rateMedian > 0 then
         local edge = (rate / ctx.rateMedian - 1) * rules.rateBonus
         bonus = bonus + math.max(-rules.rateBonus, math.min(rules.rateBonus, edge))
     end

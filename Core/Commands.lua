@@ -126,8 +126,13 @@ local subcommands = {
                 id, q.title, tostring(q.complete), tostring(ready), open,
                 tostring(finishers[1] and finishers[1].name), wp and ("map " .. wp.mapID) or "none"))
         end
+        local timing = ns.Engine.state.timing
+        Util.Print("debug: " .. (timing and ("ordering by time: %.1f yd/s (%s), typical %d XP/min"):format(
+            timing.speed, timing.source or "on foot", math.floor(timing.xpPerSecond * 60 + 0.5)) or "ordering by distance"))
         local first = ns.Engine.state.steps[1]
         Util.Print("debug: step 1: " .. (first and (first.kind .. " " .. tostring(first.title)
+            .. (first.secondsLeft and (" (%d XP, %ds to finish)"):format(
+                math.floor(first.xp + 0.5), math.floor(first.secondsLeft + 0.5)) or "")
             .. (first.target and "" or " (no location)")) or "none"))
     end,
     best = function() ns.GuideFrame.BestStep() end,

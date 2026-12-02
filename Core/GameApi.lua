@@ -257,6 +257,27 @@ function GameApi.GetZoneNames()
         ns.Util.SafeString(safe(GetMinimapZoneText))
 end
 
+--- Do you know this spell? nil when the game can't say.
+function GameApi.KnowsSpell(spellID)
+    local fn = IsPlayerSpell or IsSpellKnown
+    if not fn then return nil end
+    return safe(fn, spellID) == true
+end
+
+-- Riding as a spell on newer clients: Apprentice (60%), Journeyman (100%).
+local RIDING_SPELLS = { { id = 33391, skill = 150 }, { id = 33388, skill = 75 } }
+
+--- Your riding skill (75 = a normal mount, 150 = an epic one), or 0.
+function GameApi.RidingSkill()
+    for _, p in ipairs(GameApi.GetProfessions()) do
+        if p.name == "Riding" then return p.skill end
+    end
+    for _, r in ipairs(RIDING_SPELLS) do
+        if GameApi.KnowsSpell(r.id) then return r.skill end
+    end
+    return 0
+end
+
 --- Professions you've learned: list of { name, skill, max }.
 --- Uses the modern profession API, or the Classic skill list.
 function GameApi.GetProfessions()

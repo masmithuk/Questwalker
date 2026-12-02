@@ -16,6 +16,34 @@ local function keys(list)
 end
 
 return {
+    { "by time: a nearby kill quest beats a long run to a delivery on foot", function(T)
+        local ns = T.fresh()
+        local origin = { continent = 1, x = 0, y = 0 }
+        local kill = step("kill", "COMPLETE", 200, 0, { xp = 900, secondsLeft = 300 })
+        local fedex = step("fedex", "TURNIN", 4000, 0, { xp = 1350, secondsLeft = 15 })
+        local onFoot = { speed = 7, xpPerSecond = 6.7 }
+        T.eq(keys(ns.Planner.Order(origin, { fedex, kill }, nil, nil, onFoot)), "kill,fedex")
+    end },
+
+    { "by time: with a mount the long run to the delivery is quicker for the XP", function(T)
+        local ns = T.fresh()
+        local origin = { continent = 1, x = 0, y = 0 }
+        local kill = step("kill", "COMPLETE", 200, 0, { xp = 900, secondsLeft = 300 })
+        local fedex = step("fedex", "TURNIN", 4000, 0, { xp = 1350, secondsLeft = 15 })
+        local mounted = { speed = 7 * 1.6, xpPerSecond = 6.7 }
+        T.eq(keys(ns.Planner.Order(origin, { kill, fedex }, nil, nil, mounted)), "fedex,kill")
+    end },
+
+    { "by time: steps with no XP are timed by the walk alone, bonuses still count", function(T)
+        local ns = T.fresh()
+        local from = { continent = 1, x = 0, y = 0 }
+        local timing = { speed = 10, xpPerSecond = 5 }
+        T.eq(ns.Planner.Cost(from, step("t", "TRAIN", 100, 0), timing), 10)
+        T.eq(ns.Planner.Cost(from, step("t", "TRAIN", 100, 0, { bonus = 50 }), timing), 5)
+        T.eq(ns.Planner.Cost(from, step("q", "TURNIN", 100, 0, { xp = 100, secondsLeft = 15 }), timing), 10 + 15 - 20)
+        T.eq(ns.Planner.Cost(from, step("t", "TRAIN", 100, 0, { bonus = 50 })), 50, "yards without timing")
+    end },
+
     { "accepts at the same NPC merge into one step", function(T)
         local ns = T.fresh()
         local merged = ns.Planner.Merge({

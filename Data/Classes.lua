@@ -11,6 +11,10 @@
       why           one-line reason the spec levels well
       tips          short, practical tips
       defaultRoute  built-in guide id (Data/Routes.lua) that suits the class
+      travel        optional out-of-combat speed ability: { name, spell = spell
+                    ID, level = level it's trained at, speed = multiple of
+                    running speed }. The guide counts it once you know the
+                    spell (or, with no way to ask the game, from that level).
 
     Tiers and specs follow the launch consensus of the Timesaver and
     MMOnster leveling tier lists (as compiled by AxeeTech, 6 Nov 2026).
@@ -31,6 +35,7 @@ ns.Data.Classes = {
             "Keep your pet fed and its abilities trained; it is your tank.",
         },
         defaultRoute = "efficient",
+        travel = { name = "Aspect of the Cheetah", spell = 5118, level = 20, speed = 1.3 },
     },
     MAGE = {
         name = "Mage",
@@ -80,6 +85,7 @@ ns.Data.Classes = {
             "Swap to Bear Form when a pull goes wrong instead of dying in Cat Form.",
         },
         defaultRoute = "efficient",
+        travel = { name = "Travel Form", spell = 783, level = 30, speed = 1.4 },
     },
     PRIEST = {
         name = "Priest",
@@ -104,6 +110,7 @@ ns.Data.Classes = {
             "Tier lists disagree on Shaman (ratings from A to C), so play what feels good.",
         },
         defaultRoute = "efficient",
+        travel = { name = "Ghost Wolf", spell = 2645, level = 20, speed = 1.4 },
     },
     ROGUE = {
         name = "Rogue",
