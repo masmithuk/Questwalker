@@ -264,6 +264,28 @@ local function shape(p)
     return table.concat(parts, ">")
 end
 
+--- A function timing journeys the way the arrow plans them (flights you
+--- know, boats, zeppelins, trams, portals, at your travel speed):
+--- fn(from, to) -> seconds, or nil when there's no way there. `from` is a
+--- world position or a map point ({ mapID, x, y, world }), `to` a map
+--- point. Built once and reused for many journeys.
+-- @param withHearth also consider your Hearthstone when it's ready (a
+--                   trip from where you are now, not one planned for later)
+function Navigator.JourneyTimer(withHearth)
+    local opts = Navigator.Options()
+    if not withHearth then opts.hearth = nil end
+    local function asPlace(p)
+        if p and p.mapID and p.x then return place(p.mapID, p.x, p.y) end
+        return p and p.continent and { world = p } or nil
+    end
+    return function(from, to)
+        local a, b = asPlace(from), asPlace(to)
+        if not (a and b) then return nil end
+        local journey = Travel.Plan(a, b, opts)
+        return journey and journey.seconds or nil
+    end
+end
+
 --- Work out (or keep) the journey from where you are.
 function Navigator.Replan(world, mapID, x, y)
     sinceReplan = 0

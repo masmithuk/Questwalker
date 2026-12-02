@@ -22,12 +22,18 @@
       xp, secondsLeft
                 optional, for ordering by time: the XP the step's quests give
                 and the seconds still needed to finish them from this step
+      journeySeconds
+                optional, for ordering by time: seconds to get there from
+                where you are, flights, boats and all (Travel.Plan)
 
     Ordering by time (Speedrun): given `timing`, a step costs the seconds
     to get there, plus the seconds to finish its quests, minus the time
     their XP would take at the typical rate on offer. So a long run to a
     delivery and a nearby kill quest are compared by which is quicker for
-    the XP, and a mount or travel form makes the run cheaper.
+    the XP, and a mount or travel form makes the run cheaper. Getting to
+    the first step uses its journeySeconds when known (a flight or a boat
+    can beat running, and other continents count); between later steps,
+    which are close together, it's the straight line at your speed.
 ]]
 
 local _, ns = ...
@@ -231,7 +237,14 @@ end
 --- Yards between two world positions, with penalties for the unknown.
 --- With `timing` = { speed = yards a second, xpPerSecond = typical rate },
 --- seconds instead (see "Ordering by time" above).
-function Planner.Cost(from, step, timing)
+function Planner.Cost(from, step, timing, fromOrigin)
+    if timing and fromOrigin and step.journeySeconds then
+        local seconds = step.journeySeconds - (step.bonus or 0) / timing.speed
+        if step.xp and step.secondsLeft and (timing.xpPerSecond or 0) > 0 then
+            seconds = seconds + step.secondsLeft - step.xp / timing.xpPerSecond
+        end
+        return seconds
+    end
     local to = step.target and step.target.world
     local cost
     if not from or not to then
@@ -270,8 +283,10 @@ function Planner.Order(origin, steps, pinnedKey, limit, timing)
 
     local ordered = {}
     local position = origin
+    local atOrigin = true
 
     local function take(index)
+        atOrigin = false
         local step = table.remove(remaining, index)
         ordered[#ordered + 1] = step
         if step.target and step.target.world then
@@ -286,9 +301,9 @@ function Planner.Order(origin, steps, pinnedKey, limit, timing)
     end
 
     while #remaining > 0 and #ordered < (limit or math.huge) do
-        local bestIndex, bestCost = 1, Planner.Cost(position, remaining[1], timing)
+        local bestIndex, bestCost = 1, Planner.Cost(position, remaining[1], timing, atOrigin)
         for i = 2, #remaining do
-            local cost = Planner.Cost(position, remaining[i], timing)
+            local cost = Planner.Cost(position, remaining[i], timing, atOrigin)
             if better(remaining[i], cost, remaining[bestIndex], bestCost) then
                 bestIndex, bestCost = i, cost
             end

@@ -2,6 +2,12 @@
 
 All notable changes are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [0.9.25] - 2026-12-02
+
+### Changed
+- **Speedrun's timing knows about flight paths, boats and zeppelins.** Getting to each step is now timed the way the arrow would take you: flight paths you know, boats, zeppelins, the tram, portals and a ready Hearthstone, at your mount or travel form speed. So a far quest a short walk from a flight master can beat a nearer one that's a long run, and quests on another continent are weighed by the real trip there instead of being left out. A quest's own trips (giver to objectives to hand-in) take a flight or boat too when that's quicker than running.
+- `/qw debug` shows how long the first step takes to get to.
+
 ## [0.9.24] - 2026-12-02
 
 ### Changed

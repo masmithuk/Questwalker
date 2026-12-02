@@ -351,6 +351,35 @@ return {
         T.truthy(ns.QuestValue.Rate(161, 23, "Horde", 1.6) > ns.QuestValue.Rate(161, 23, "Horde"), "rate")
     end },
 
+    { "a quest's trips use a flight or boat only when it's quicker than the run", function(T)
+        local ns, _, db = setup(T, "efficient", 23, true)
+        db.Quest[161] = { name = "Far Away", startedBy = { { 1002 } }, finishedBy = { { 1002 } }, questLevel = 23,
+                          objectives = { { { 2002 } } } }
+        local run = ns.QuestValue.TravelSeconds(161, "Horde")
+        local flown = ns.QuestValue.TravelSeconds(161, "Horde", 1, function() return 20 end)
+        T.eq(flown, 40, "two trips of 20s")
+        T.eq(ns.QuestValue.TravelSeconds(161, "Horde", 1, function() return 1e6 end), run, "never slower")
+        T.eq(ns.QuestValue.TravelSeconds(161, "Horde", 1, function() return nil end), run, "no way: run")
+        T.truthy(ns.QuestValue.SecondsLeft(161, "COMPLETE", "Horde", 1, 0, function() return 20 end)
+            < ns.QuestValue.SecondsLeft(161, "COMPLETE", "Horde", 1, 0), "the hand-in trip too")
+    end },
+
+    { "journeys are timed like the arrow plans them, from where you are", function(T)
+        local ns, mock = setup(T, "efficient", 5, true)
+        fixtures.login(ns)
+        local timer = ns.Navigator.JourneyTimer(false)
+        local walk = timer({ continent = 1, x = 0, y = 0 }, { mapID = 1411, x = 0.7, y = 0 })
+        T.truthy(math.abs(walk - 700 / ns.Travel.RUN_SPEED) < 1e-6, "a walk at your speed")
+        local zeppelin = timer({ continent = 1, x = 0, y = 0 }, { mapID = 1420, x = 0.5, y = 0.5 })
+        T.truthy(zeppelin and zeppelin > 60, "Tirisfal by zeppelin, crossing and all")
+        local steps = { { key = "a", target = { mapID = 1411, x = 0.1, y = 0, world = { continent = 1, x = 100, y = 0 } } },
+                        { key = "b" } }
+        mock.player.position = { mapID = 1411, x = 0, y = 0 }
+        ns.Engine.TimeJourneys({ continent = 1, x = 0, y = 0 }, steps, { journey = function() return 12 end })
+        T.eq(steps[1].journeySeconds, 12)
+        T.eq(steps[2].journeySeconds, nil, "no target")
+    end },
+
     { "Speedrun orders by time, Story by distance", function(T)
         local ns = T.fresh()
         local profile = { classFile = "WARRIOR", level = 20 }

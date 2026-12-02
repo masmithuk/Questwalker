@@ -618,9 +618,11 @@ function Sources.FilterByRate(doable, ctx)
     if (rules.minRate or 0) <= 0 and (rules.rateBonus or 0) <= 0 then return doable end
     local values = {}
     -- A mount or travel form makes quests with long walks worth more.
+    -- So do flight paths and boats, where they beat the run.
     local speed = ns.Character.TravelSpeed(ctx.profile).multiplier
+    local journey = ns.Navigator and ns.Navigator.JourneyTimer(false)
     for _, id in ipairs(doable) do
-        local rate = ns.QuestValue.Rate(id, ctx.profile.level, ctx.profile.faction, speed)
+        local rate = ns.QuestValue.Rate(id, ctx.profile.level, ctx.profile.faction, speed, journey)
         if rate then
             ctx.rates[id] = rate
             values[#values + 1] = rate

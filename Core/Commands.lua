@@ -133,6 +133,7 @@ local subcommands = {
         Util.Print("debug: step 1: " .. (first and (first.kind .. " " .. tostring(first.title)
             .. (first.secondsLeft and (" (%d XP, %ds to finish)"):format(
                 math.floor(first.xp + 0.5), math.floor(first.secondsLeft + 0.5)) or "")
+            .. (first.journeySeconds and (" (%ds to get there)"):format(math.floor(first.journeySeconds + 0.5)) or "")
             .. (first.target and "" or " (no location)")) or "none"))
     end,
     best = function() ns.GuideFrame.BestStep() end,

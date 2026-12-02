@@ -173,7 +173,10 @@ function Engine.Replan()
     for _, step in ipairs(merged) do
         if not step.passBy or step.key == pinned then route[#route + 1] = step end
     end
-    if ctx.timing then Engine.TimeSteps(ctx, route) end
+    if ctx.timing then
+        Engine.TimeSteps(ctx, route)
+        Engine.TimeJourneys(origin, route, ctx.timing)
+    end
     state.steps = ns.Planner.Order(origin, route, pinned, guideSettings().maxSteps, ctx.timing)
     -- Quest givers and hand-ins you pass on the way are done as you go
     -- (not when you've picked the step yourself).
@@ -219,7 +222,10 @@ function Engine.Timing(ctx)
     if (rules.timeOrder or 0) ~= 1 or not ctx.rateMedian or ctx.rateMedian <= 0 then return nil end
     local travel = ns.Character.TravelSpeed(ctx.profile)
     return { speed = ns.Travel.RUN_SPEED * travel.multiplier, multiplier = travel.multiplier,
-             source = travel.source, xpPerSecond = ctx.rateMedian / 60 }
+             source = travel.source, xpPerSecond = ctx.rateMedian / 60,
+             -- Quest trips (giver -> objective -> hand-in) by flight or boat
+             -- where quicker; no Hearthstone, as it may not be ready then.
+             questJourney = ns.Navigator and ns.Navigator.JourneyTimer(false) }
 end
 
 local TIMED_KINDS = { ACCEPT = true, COMPLETE = true, TURNIN = true }
@@ -245,11 +251,27 @@ function Engine.TimeSteps(ctx, steps)
             for _, id in ipairs(step.questIDs) do
                 local x = ns.QuestValue.XP(id, level)
                 local s = ns.QuestValue.SecondsLeft(id, step.kind, faction, speed,
-                    step.kind == "COMPLETE" and doneFraction(id) or 0)
+                    step.kind == "COMPLETE" and doneFraction(id) or 0, ctx.timing.questJourney)
                 if not (x and s) then xp = nil; break end
                 xp, left = xp + x, left + s
             end
             if xp then step.xp, step.secondsLeft = xp, left end
+        end
+    end
+end
+
+--- Seconds to get to each step from where you are, the way the arrow
+--- would take you (flights, boats, Hearthstone), for Planner.Cost.
+function Engine.TimeJourneys(origin, steps, timing)
+    local journey = timing.journey or (ns.Navigator and ns.Navigator.JourneyTimer(true))
+    -- Your map position, so the plan knows if you're on an island.
+    local pos = ns.GameApi.GetPlayerPosition()
+    local from = pos and pos.mapID and pos or origin
+    for _, step in ipairs(steps) do
+        step.journeySeconds = nil
+        local t = step.target
+        if journey and from and t and t.mapID and t.world then
+            step.journeySeconds = journey(from, t)
         end
     end
 end

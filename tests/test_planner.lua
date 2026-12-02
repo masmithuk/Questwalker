@@ -34,6 +34,35 @@ return {
         T.eq(keys(ns.Planner.Order(origin, { kill, fedex }, nil, nil, mounted)), "fedex,kill")
     end },
 
+    { "by time: a quick flight to a far step beats a long run to a nearer one", function(T)
+        local ns = T.fresh()
+        local origin = { continent = 1, x = 0, y = 0 }
+        local near = step("near", "TRAIN", 1000, 0)                           -- ~143s on foot
+        local flown = step("flown", "TRAIN", 3000, 0, { journeySeconds = 90 }) -- a flight path
+        local timing = { speed = 7, xpPerSecond = 5 }
+        T.eq(keys(ns.Planner.Order(origin, { near, flown }, nil, nil, timing)), "flown,near")
+        T.eq(keys(ns.Planner.Order(origin, { near, flown })), "near,flown", "by distance it's the near one")
+    end },
+
+    { "by time: a step on another continent counts when there's a way there", function(T)
+        local ns = T.fresh()
+        local origin = { continent = 1, x = 0, y = 0 }
+        local far = step("far", "TRAIN", 9000, 0)
+        local boat = step("boat", "TRAIN", 100, 0, { journeySeconds = 400 })
+        boat.target.world.continent = 0
+        local timing = { speed = 7, xpPerSecond = 5 }
+        T.eq(keys(ns.Planner.Order(origin, { far, boat }, nil, nil, timing)), "boat,far")
+    end },
+
+    { "by time: journeys count from where you are, not between later steps", function(T)
+        local ns = T.fresh()
+        local from = { continent = 1, x = 0, y = 0 }
+        local timing = { speed = 10, xpPerSecond = 5 }
+        local s = step("s", "TRAIN", 1000, 0, { journeySeconds = 30 })
+        T.eq(ns.Planner.Cost(from, s, timing, true), 30)
+        T.eq(ns.Planner.Cost(from, s, timing, false), 100)
+    end },
+
     { "by time: steps with no XP are timed by the walk alone, bonuses still count", function(T)
         local ns = T.fresh()
         local from = { continent = 1, x = 0, y = 0 }
