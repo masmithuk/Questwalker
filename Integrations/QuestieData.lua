@@ -67,6 +67,15 @@ end
 --- How many quests suit this character (for /qw debug).
 function QuestieData.CandidateCount() return #state.candidates end
 
+--- Does the quest suit this character (race, class and level cap), so it's
+--- in the candidate index at all? (/qw why)
+function QuestieData.IsCandidate(questID)
+    for _, q in ipairs(state.candidates or {}) do
+        if q.id == questID then return true end
+    end
+    return false
+end
+
 function QuestieData.QuestieStarted()
     local questie = _G.Questie
     return type(questie) == "table" and questie.started == true

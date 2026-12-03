@@ -114,7 +114,7 @@ optional.
   "author": "Mike",
   "description": "My fastest Horde route.",
   "basedOn": "efficient",
-  "rules": { "greyGap": 2, "levelsAbove": 2, "maxDetour": 350 },
+  "rules": { "greyGap": 5, "levelsAbove": 2, "maxDetour": 350 },
   "quests": [
     { "id": 788, "name": "Your Place In The World" },
     { "step": "buy", "text": "Buy 6-slot bags.", "zone": "Durotar", "x": 52.0, "y": 41.5 },
@@ -145,7 +145,7 @@ optional.
 
   | Rule | What it does | Speedrun | Story |
   |---|---|---|---|
-  | `greyGap` | How many levels below you a quest can be and still be picked | 2 | 3 |
+  | `greyGap` | How many levels below you a quest can be and still be picked | 5 | 3 |
   | `levelsAbove` | How many levels above you a quest can be | 2 | 3 |
   | `maxAccept` | How many quests to pick up in one go | 10 | 30 |
   | `turninBonus` | How strongly hand-ins are put first | 120 | 60 |

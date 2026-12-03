@@ -13,7 +13,7 @@
           "author": "Mike",
           "description": "My fastest Horde route.",
           "basedOn": "efficient",
-          "rules": { "greyGap": 2, "maxDetour": 350, ... },
+          "rules": { "greyGap": 5, "maxDetour": 350, ... },
           "quests": [
             { "id": 788, "name": "Your Place In The World" },
             { "step": "buy", "text": "Buy 6-slot bags.", "zone": "Durotar", "x": 52.0, "y": 41.5 },
@@ -71,7 +71,7 @@ local START = "START"
 GuideFormat.BASES = {
     story = { greyGap = 3, levelsAbove = 3, maxAccept = 30, turninBonus = 60, chainBonus = 250,
               sidePenalty = 350, maxDetour = 0, minRate = 0, rateBonus = 0, onTheWay = 80, timeOrder = 0 },
-    efficient = { greyGap = 2, levelsAbove = 2, maxAccept = 10, turninBonus = 120, chainBonus = 0,
+    efficient = { greyGap = 5, levelsAbove = 2, maxAccept = 10, turninBonus = 120, chainBonus = 0,
                   sidePenalty = 0, maxDetour = 350, minRate = 50, rateBonus = 250, onTheWay = 80, timeOrder = 1 },
 }
 

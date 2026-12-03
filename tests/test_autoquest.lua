@@ -59,10 +59,10 @@ return {
     end },
 
     { "with 'only quests my guide uses', Speedrun won't accept quests it would skip", function(T)
-        local ns, mock = setup(T, "efficient", 6)
+        local ns, mock = setup(T, "efficient", 7)
         QuestwalkerDB.auto.followMode = true
-        -- 108 is level 1: outside Efficient's 2-levels-below window, even if
-        -- the client doesn't flag it grey.
+        -- 108 is level 1: outside Speedrun's 5-levels-below window at 7, even
+        -- if the client doesn't flag it grey.
         mock.dialog.gossipAvailable = { { questID = 108 }, { questID = 101 } }
         ns:FireEvent("GOSSIP_SHOW")
         T.eq(calls(mock), "SelectAvailableQuest:101")

@@ -62,12 +62,20 @@ return {
     -- Modes
     ---------------------------------------------------------------------
     { "Efficient skips low-value and out-of-the-way quests", function(T)
-        local ns = setup(T, "efficient", 6)
+        local ns = setup(T, "efficient", 7)
         local state = fixtures.login(ns)
         local lines = table.concat(acceptLines(state), "|")
-        T.contains(lines, "Vile Familiars", "level 5 quest at level 6 is fine")
+        T.contains(lines, "Vile Familiars", "level 5 quest at level 7 is fine")
         T.truthy(not lines:find("Long Walk"), "objective 600+ yd from its giver skipped")
-        T.truthy(not lines:find("Grey Quest"), "grey quest skipped")
+        T.truthy(not lines:find("Grey Quest"), "level 1 quest at 7 (6 below, less XP) skipped")
+    end },
+
+    { "Speedrun keeps quests down to 5 levels below you: they still pay full XP", function(T)
+        local ns = setup(T, "efficient", 6)
+        local state = fixtures.login(ns)
+        T.contains(table.concat(acceptLines(state), "|"), "Grey Quest", "level 1 quest at 6")
+        T.eq(ns.QuestValue.AdjustXP(100, 1, 6), 100, "full XP 5 levels below")
+        T.eq(ns.QuestValue.AdjustXP(100, 1, 7), 80, "less from 6 below")
     end },
 
     { "Story keeps detours but skips grey quests", function(T)

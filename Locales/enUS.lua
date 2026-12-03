@@ -309,6 +309,7 @@ L.HELP = {
     "/qw best (or /qw lost) - go to the best step from where you are",
     "/qw players - who's around your level here: group up, or ask for a layer swap",
     "/qw arrow - what the arrow is planning (for bug reports)",
+    "/qw why <quest name or ID> - why the guide does or doesn't offer a quest",
     "/qw unskip - bring back every skipped quest",
     "/qw waypoints auto|shortestpath|questwalker|tomtom|builtin|off - choose the arrow",
     "/qw route speedrun|story|<your guide> - follow a guide",
@@ -354,6 +355,8 @@ L.STEP_GROUP_HINT            = "Group quest: Players (below) finds people nearby
 L.STEP_QUICK_FMT             = "Quick on the way: hand it in to %s for %s."
 L.STEP_QUICK_REWARD          = "a reward"
 L.STEP_SHARED_FMT            = "Same enemies as %s: take it first and do them together."
+L.STEP_SAME_PLACE_FMT        = "Same place as %s: take it first and do them together."
+L.STEP_SAME_GROUP_FMT        = "Group quest in the same zone as %s: do them with the same group."
 L.STEP_UNLOCKS_FMT           = "Leads to: %s"
 L.NEEDS_QUESTS_FMT           = "Needs: finish %s first"
 L.NEEDS_ONE_OF_FMT           = "Needs: finish one of %s first"
@@ -424,3 +427,31 @@ L.GUIDE_TRAVEL_FMT           = "Travel: %s"
 L.GUIDE_TRAVEL_THEN_FMT      = "  then %s"
 L.NAV_ON_FLIGHT              = "Enjoy the flight"
 L.NAV_NO_POSITION            = "Finding the way..."
+
+-- /qw why
+L.WHY_USAGE            = "Usage: /qw why <quest name or ID>"
+L.WHY_NO_MATCH_FMT     = "No quest called %q."
+L.WHY_OTHERS_FMT       = "Also matching: %s"
+L.WHY_UNKNOWN_FMT      = "Quest %d isn't in QuestieDB, so the guide can't plan it."
+L.WHY_HEADER_FMT       = "%s (%d): level %d, needs %d"
+L.WHY_IN_LOG           = "It's in your quest log, so it's planned as a quest step."
+L.WHY_LOG_HOLD_FMT     = "It's in your quest log but on hold until level %d (too hard for now)."
+L.WHY_LOG_LOW_FMT      = "It's in your quest log but more than %d levels below you, so it's left out."
+L.WHY_DONE             = "You've already done it."
+L.WHY_SKIPPED          = "You skipped it. /qw unskip brings it back."
+L.WHY_NOT_OFFERED      = "Its quest giver didn't offer it when you last talked to them."
+L.WHY_GUIDE_SKIP       = "Your guide's skip list leaves it out."
+L.WHY_UNAVAILABLE      = "It can't be picked up in this version of the game."
+L.WHY_NOT_FOR_YOU      = "It isn't for your race, class or faction."
+L.WHY_LEVEL_REQ_FMT    = "You need to be level %d to pick it up."
+L.WHY_TOO_LOW_FMT      = "Too low: level %d, and your guide skips quests more than %d levels below you (below %d)."
+L.WHY_TOO_HIGH_FMT     = "Too high: level %d, and your guide allows quests up to %d levels above you (from level %d)."
+L.WHY_MOBS_FMT         = "Its creatures are too strong for now: back at level %d."
+L.WHY_GROUP            = "It's a group (elite) quest, and group quests are turned off in Settings."
+L.WHY_NOT_DOABLE       = "Its quest giver won't offer it to you yet (QuestieDB's checks say no)."
+L.WHY_RATE_FMT         = "Poor XP for the time: about %d XP a minute, and your guide wants %d%% of the typical rate (%d of %d)."
+L.WHY_OFF_ROUTE_FMT    = "Its quest giver (%s) isn't in your guide's zones for your level: %s."
+L.WHY_DETOUR_FMT       = "Out of the way: its nearest objective is %d yards from the quest giver, and your guide allows %d."
+L.WHY_PLANNED_FMT      = "It's planned: step %d, %s."
+L.WHY_WAITING_FMT      = "It passes every check. %s is further away than the %d nearest quest givers, "
+    .. "so it comes later (or when you pass by)."

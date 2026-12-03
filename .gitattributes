@@ -7,3 +7,5 @@ tests/          export-ignore
 .editorconfig   export-ignore
 scripts/        export-ignore
 docs/           export-ignore
+AGENTS.md       export-ignore
+CLAUDE.md       export-ignore

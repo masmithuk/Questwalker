@@ -12,7 +12,7 @@ A guide decides which zones you level in and how the step guide picks quests. Qu
 | --- | --- | --- |
 | **Goal** | The quickest quest path to 60 for your race | The important quests of each zone, enough to level into the next |
 | **Zones** | Your race's starting zones, then the densest zones (Riverglades carries 35-45) | Your race's starting zones, then the main zones for each level range |
-| **Quests offered** | From 2 levels below you to 2 above | From 3 below you to 3 above (no grey quests) |
+| **Quests offered** | From 5 levels below you (the last that still pay full XP) to 2 above | From 3 below you to 3 above (no grey quests) |
 | **Skipped** | Quests whose objectives are more than 350 yards from the quest giver | Stand-alone side quests count as 350 yards further away, so they're only picked up when they're on the way |
 | **Ordering** | Hand-ins first (120 yd bonus), then the nearest step | Quest chains first: follow-ups jump the queue (250 yd bonus), so each zone's story is told in order |
 
@@ -228,7 +228,7 @@ The minimap's addon compartment also opens the main window, even if you hide the
 
 ### Slash commands (optional)
 
-Everything above can also be done with commands, which is handy for macros: `/qw`, `/qw guide [on|off]`, `/qw skip`, `/qw back`, `/qw done`, `/qw best`, `/qw unskip`, `/qw waypoints auto|shortestpath|questwalker|tomtom|builtin|off`, `/qw route speedrun|story|<your guide>`, `/qw next`, `/qw debug`, `/qw reset` and `/qw help`.
+Everything above can also be done with commands, which is handy for macros: `/qw`, `/qw guide [on|off]`, `/qw skip`, `/qw back`, `/qw done`, `/qw best`, `/qw unskip`, `/qw waypoints auto|shortestpath|questwalker|tomtom|builtin|off`, `/qw route speedrun|story|<your guide>`, `/qw next`, `/qw debug`, `/qw reset` and `/qw help`. If the guide skips a quest you expected, `/qw why <quest name or ID>` says which check left it out.
 
 ## Project layout
 

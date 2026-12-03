@@ -128,6 +128,48 @@ local function detourLimit(rules)
     return nil
 end
 
+-- Group (elite) quests are meant to be done above your level with a
+-- group: they may be this many more levels above you than solo quests.
+Sources.GROUP_LEVELS_EXTRA = 3
+
+--- The guide's rules with the group quests' extra levels.
+local function groupRules(ctx)
+    if ctx.groupRules then return ctx.groupRules end
+    local rules, out = rulesOf(ctx), {}
+    for k, v in pairs(rules) do out[k] = v end
+    out.levelsAbove = (rules.levelsAbove or 2) + Sources.GROUP_LEVELS_EXTRA
+    ctx.groupRules = out
+    return out
+end
+
+--- The level rules for a quest: the guide's, or with the extra levels for
+--- a group quest (when group quests are on).
+function Sources.LevelRules(ctx, questID)
+    local rules = rulesOf(ctx)
+    if ctx.includeGroupQuests == false or not ns.QuestieData.IsReady() then return rules end
+    local data = ns.QuestieData
+    if data.InLevelWindow(questID, ctx.profile.level, rules) ~= false
+        and not data.TooHard(questID, ctx.profile.level, rules) then
+        return rules -- no need to ask the (slower) group question
+    end
+    if data.IsGroupQuest(questID) then return groupRules(ctx) end
+    return rules
+end
+
+--- Is a quest the right level for you: in the guide's window and not too
+--- hard, allowing group quests their extra levels?
+local function levelOK(ctx, questID)
+    local data, level = ns.QuestieData, ctx.profile.level
+    local rules = Sources.LevelRules(ctx, questID)
+    return data.InLevelWindow(questID, level, rules) ~= false and not data.TooHard(questID, level, rules)
+end
+
+--- Candidate quests for your level, wide enough for group quests' extra levels.
+local function levelCandidates(ctx)
+    local rules = ctx.includeGroupQuests == false and rulesOf(ctx) or groupRules(ctx)
+    return ns.QuestieData.GetCandidates(ctx.profile.level, rules)
+end
+
 ---------------------------------------------------------------------------
 -- Quest log
 ---------------------------------------------------------------------------
@@ -371,7 +413,7 @@ end
 -- @return the level to come back at, or nil
 function Sources.OnHoldUntil(ctx, questID)
     if ctx.focusQuest == questID or not ns.QuestieData.IsReady() then return nil end
-    local tooHard, level = ns.QuestieData.TooHard(questID, ctx.profile.level, rulesOf(ctx))
+    local tooHard, level = ns.QuestieData.TooHard(questID, ctx.profile.level, Sources.LevelRules(ctx, questID))
     return tooHard and level or nil
 end
 
@@ -448,6 +490,143 @@ end
 ---------------------------------------------------------------------------
 -- Available quests
 ---------------------------------------------------------------------------
+
+---------------------------------------------------------------------------
+-- Quests done together: the same enemies or the same place
+---------------------------------------------------------------------------
+
+Sources.SAME_AREA_RADIUS = 150     -- yards between objectives that count as one place
+Sources.SAME_AREA_MAX_SPREAD = 900 -- yards: quests spread wider than this are "anywhere", not a place
+local AREA_SAMPLE = 24             -- objective spawns compared per quest (this runs on every replan)
+
+--- A quest's objective spawns with world positions (sampled), and how far
+--- they spread. Cached on ctx.
+local function objectiveArea(ctx, questID)
+    ctx.areaCache = ctx.areaCache or {}
+    local area = ctx.areaCache[questID]
+    if area then return area end
+    local all = {}
+    for _, t in ipairs(ns.QuestieData.GetObjectiveTargets(questID)) do
+        for _, p in ipairs(t.points or {}) do all[#all + 1] = p end
+    end
+    local every = math.max(1, math.floor(#all / AREA_SAMPLE))
+    local points, minX, minY, maxX, maxY, continent = {}, nil, nil, nil, nil, nil
+    for i = 1, #all, every do
+        local w = worldOf(withWorld(all[i]))
+        if w and (not continent or w.continent == continent) then
+            continent = w.continent
+            points[#points + 1] = w
+            minX, maxX = math.min(minX or w.x, w.x), math.max(maxX or w.x, w.x)
+            minY, maxY = math.min(minY or w.y, w.y), math.max(maxY or w.y, w.y)
+        end
+    end
+    local spread = minX and math.sqrt((maxX - minX) ^ 2 + (maxY - minY) ^ 2) or 0
+    area = { points = points, spread = spread, continent = continent,
+             box = minX and { minX, minY, maxX, maxY } or nil }
+    ctx.areaCache[questID] = area
+    return area
+end
+
+--- Quests done in the same place: for a quest you could pick up, the
+--- quests (in `others`) with objectives within SAME_AREA_RADIUS of its
+--- own, like a murloc camp and the murloc boss who lives in it. A quest
+--- whose creatures are all over the zone isn't tied to any one place, so
+--- it never counts.
+-- @return list of quest IDs it shares a place with
+function Sources.SameArea(ctx, questID, others)
+    local mine = objectiveArea(ctx, questID)
+    if #mine.points == 0 or mine.spread > Sources.SAME_AREA_MAX_SPREAD then return {} end
+    local radius = Sources.SAME_AREA_RADIUS
+    local out = {}
+    for _, other in ipairs(others) do
+        if other ~= questID then
+            local theirs = objectiveArea(ctx, other)
+            local close = false
+            -- Cheap test first: do the two areas' boxes (plus the radius) overlap?
+            local a, b = mine.box, theirs.box
+            local apart = not b or mine.continent ~= theirs.continent
+                or a[1] - radius > b[3] or b[1] - radius > a[3]
+                or a[2] - radius > b[4] or b[2] - radius > a[4]
+            for _, p in ipairs(apart and {} or mine.points) do
+                for _, q in ipairs(theirs.points) do
+                    if p.continent == q.continent and ns.Util.Distance(p, q) <= radius then close = true; break end
+                end
+                if close then break end
+            end
+            if close then out[#out + 1] = other end
+        end
+    end
+    return out
+end
+
+--- Group quests in the same zone: once you have a group for one (A Dark
+--- Threat Looms), do the zone's others with it (Mercenaries, WANTED:
+--- Chok'sul). Only when group quests are on.
+-- @return list of quest IDs
+function Sources.SameGroupRun(ctx, questID, others)
+    local data = ns.QuestieData
+    if ctx.includeGroupQuests == false or not data.IsReady() then return {} end
+    ctx.groupCache = ctx.groupCache or {}
+    local function group(id)
+        local v = ctx.groupCache[id]
+        if v == nil then
+            v = data.IsGroupQuest(id) and (data.QuestMapID(id) or false) or false
+            ctx.groupCache[id] = v
+        end
+        return v
+    end
+    local map = group(questID)
+    if not map then return {} end
+    local out = {}
+    for _, other in ipairs(others) do
+        if other ~= questID and group(other) == map then out[#out + 1] = other end
+    end
+    return out
+end
+
+--- Quests worth doing together with this one: the same enemies, the same
+--- place, or group quests in the same zone.
+-- @return list of quest IDs, and why: "enemies", "place" or "group"
+--         (the strongest reason any of them has)
+function Sources.DoneTogether(ctx, questID, others)
+    local out, seen, why = {}, {}, nil
+    local function add(list, reason)
+        for _, id in ipairs(list) do
+            if not seen[id] then
+                out[#out + 1] = id
+                seen[id] = true
+                why = why or reason
+            end
+        end
+    end
+    add(Sources.SharedEnemies(ctx, questID, others), "enemies")
+    add(Sources.SameArea(ctx, questID, others), "place")
+    add(Sources.SameGroupRun(ctx, questID, others), "group")
+    return out, why
+end
+
+--- Unfinished quests in your log (the ones whose killing is under way).
+local function workingQuests(ctx)
+    local working = {}
+    for id, q in pairs(ctx.log) do
+        if not q.complete then working[#working + 1] = id end
+    end
+    table.sort(working)
+    return working
+end
+
+--- Does a quest go with one you're already on (same enemies or place)?
+--- Then the trip is happening anyway: the detour and XP-per-minute
+--- limits don't apply to it.
+function Sources.GoesWithLog(ctx, questID)
+    ctx.withLog = ctx.withLog or {}
+    local cached = ctx.withLog[questID]
+    if cached == nil then
+        cached = #Sources.DoneTogether(ctx, questID, workingQuests(ctx)) > 0
+        ctx.withLog[questID] = cached
+    end
+    return cached
+end
 
 --- Quest IDs the character can pick up right now, within the mode's level
 --- window. This is the expensive part of planning, so the Engine caches it
@@ -570,20 +749,17 @@ function Sources.DoableQuests(ctx)
 
     local listed = doableListed(ctx)
     if #listed > 0 then
-        -- Quests off the list that share enemies with one you're on are
-        -- worth taking too: the killing is happening anyway.
-        local working = {}
-        for id, q in pairs(ctx.log) do
-            if not q.complete then working[#working + 1] = id end
-        end
+        -- Quests off the list that share enemies or a place with one
+        -- you're on are worth taking too: you're going there anyway.
+        local working = workingQuests(ctx)
         if #working > 0 then
             local have = {}
             for _, id in ipairs(listed) do have[id] = true end
-            local level, rules = ctx.profile.level, rulesOf(ctx)
-            for _, id in ipairs(data.GetCandidates(level, rules)) do
+            for _, id in ipairs(levelCandidates(ctx)) do
                 if not have[id] and not ctx.log[id] and not isSkipped(ctx, id)
-                    and #Sources.SharedEnemies(ctx, id, working) > 0
-                    and not data.TooHard(id, level, rules) and data.IsDoable(id, ctx) then
+                    and #Sources.DoneTogether(ctx, id, working) > 0
+                    and levelOK(ctx, id) and not Sources.HideGroupQuest(ctx, id)
+                    and data.IsDoable(id, ctx) then
                     listed[#listed + 1] = id
                     have[id] = true
                 end
@@ -594,10 +770,10 @@ function Sources.DoableQuests(ctx)
     end
 
     local doable = {}
-    local level, rules = ctx.profile.level, rulesOf(ctx)
-    for _, questID in ipairs(data.GetCandidates(level, rules)) do
-        -- Its own level is in range; its creatures must be too.
-        if not data.TooHard(questID, level, rules) and not Sources.HideGroupQuest(ctx, questID)
+    for _, questID in ipairs(levelCandidates(ctx)) do
+        -- Its own level is in range (a little higher for group quests);
+        -- its creatures must be too.
+        if levelOK(ctx, questID) and not Sources.HideGroupQuest(ctx, questID)
             and data.IsDoable(questID, ctx) then
             doable[#doable + 1] = questID
         end
@@ -634,7 +810,7 @@ function Sources.FilterByRate(doable, ctx)
     local kept = {}
     for _, id in ipairs(doable) do
         local rate = ctx.rates[id]
-        if not rate or rate >= floor or isClass(id) then kept[#kept + 1] = id end
+        if not rate or rate >= floor or isClass(id) or Sources.GoesWithLog(ctx, id) then kept[#kept + 1] = id end
     end
     return kept
 end
@@ -658,9 +834,8 @@ function Sources.WantsQuest(ctx, questID)
     if data.IsClassQuest(questID) then return true end
 
     local rules = rulesOf(ctx)
-    local inWindow = data.InLevelWindow(questID, ctx.profile.level, rules)
-    if inWindow == nil then return true end -- unknown to QuestieDB: allow
-    if not inWindow or data.TooHard(questID, ctx.profile.level, rules) then return false end
+    if data.InLevelWindow(questID, ctx.profile.level, rules) == nil then return true end -- unknown to QuestieDB: allow
+    if not levelOK(ctx, questID) then return false end
 
     local limit = detourLimit(rules)
     if limit then
@@ -758,7 +933,8 @@ local function availableSteps(ctx, out)
             local maps = (not fromList) and ctx.allowedMaps or nil
             local actor, point, dist = nearestActor(ctx.origin,
                 data.GetStarters(questID, ctx.profile.faction), maps)
-            if actor and (fromList or not isDetour(questID, point, detourLimit(rules))) then
+            if actor and (fromList or not isDetour(questID, point, detourLimit(rules))
+                    or Sources.GoesWithLog(ctx, questID)) then
                 found[#found + 1] = { questID = questID, actor = actor, point = point, dist = dist }
             end
         end
@@ -798,18 +974,17 @@ local function availableSteps(ctx, out)
             end
         end
     end
-    -- Quests sharing enemies with one in your log (unfinished) or one being
-    -- picked up now are taken together, wherever they are in the list.
-    local working = {}
-    for id, q in pairs(ctx.log) do
-        if not q.complete then working[#working + 1] = id end
-    end
+    -- Quests sharing enemies or a place with one in your log (unfinished)
+    -- or one being picked up now are taken together, wherever they are in
+    -- the list.
+    local working = workingQuests(ctx)
     for i = 1, count do working[#working + 1] = found[i].questID end
-    ctx.sharedWith = {}
+    ctx.sharedWith, ctx.sharedWhy = {}, {}
     for i, f in ipairs(found) do
-        local shared = Sources.SharedEnemies(ctx, f.questID, working)
+        local shared, why = Sources.DoneTogether(ctx, f.questID, working)
         if #shared > 0 then
             ctx.sharedWith[f.questID] = shared
+            ctx.sharedWhy[f.questID] = why
             if i > count then
                 -- Move it up into the quests being picked up.
                 table.remove(found, i)
@@ -839,7 +1014,10 @@ local function availableSteps(ctx, out)
                 for _, id in ipairs(shared) do
                     names[#names + 1] = (ctx.log[id] and ctx.log[id].title) or data.GetQuestName(id) or ("quest " .. id)
                 end
-                lines[#lines + 1] = "  " .. ns.L.STEP_SHARED_FMT:format(table.concat(names, ", "))
+                local formats = { enemies = ns.L.STEP_SHARED_FMT, place = ns.L.STEP_SAME_PLACE_FMT,
+                                  group = ns.L.STEP_SAME_GROUP_FMT }
+                local fmt = formats[ctx.sharedWhy[f.questID]] or ns.L.STEP_SHARED_FMT
+                lines[#lines + 1] = "  " .. fmt:format(table.concat(names, ", "))
             end
             -- Picked up to unlock a quest further on.
             for unlocked, entry in pairs(ctx.needsFirst or {}) do
@@ -860,7 +1038,7 @@ local function availableSteps(ctx, out)
                 target = target(f.point, f.actor.name),
                 bonus = acceptBonus(ctx, f.questID, fromList and listRank(ctx, f.questID) and i or nil),
                 passBy = passBy or nil,
-            sharedWith = shared, -- quest IDs it shares enemies with
+                sharedWith = shared, -- quest IDs it shares enemies or a place with
             }
         end
     end
@@ -886,6 +1064,116 @@ local function availableSteps(ctx, out)
             }
         end
     end
+end
+
+---------------------------------------------------------------------------
+-- Why isn't a quest offered? (/qw why)
+---------------------------------------------------------------------------
+
+--- Walk a quest through the same checks the planner makes, in the same
+--- order, and say where it stops. Run Sources.DoableQuests(ctx) first so
+--- ctx.rates and ctx.rateMedian are filled (the XP-per-minute check).
+-- @param steps optional: the planned steps, to say where the quest is in them
+-- @return list of lines for chat
+function Sources.Explain(ctx, questID, steps)
+    local L, data = ns.L, ns.QuestieData
+    local rules, level = rulesOf(ctx), ctx.profile.level
+    local out = {}
+    local function say(fmt, ...) out[#out + 1] = fmt:format(...) end
+    local name = data.GetQuestName(questID)
+    if not name then
+        say(L.WHY_UNKNOWN_FMT, questID)
+        return out
+    end
+    local qLevel = data.Field("Quest", questID, "questLevel") or 0
+    say(L.WHY_HEADER_FMT, name, questID, qLevel, data.Field("Quest", questID, "requiredLevel") or 0)
+
+    -- Already in the log: it's planned as a quest step, unless held back.
+    if ctx.log[questID] then
+        local hold = Sources.OnHoldUntil(ctx, questID)
+        local low = Sources.TooLowLevel(ctx, questID, ctx.log[questID], nil)
+        if hold then say(L.WHY_LOG_HOLD_FMT, hold)
+        elseif low then say(L.WHY_LOG_LOW_FMT, rules.greyGap or 0)
+        else say(L.WHY_IN_LOG) end
+        return out
+    end
+    if ctx.isCompleted(questID) then say(L.WHY_DONE); return out end
+    if ctx.skipped[questID] then say(L.WHY_SKIPPED); return out end
+    if ctx.notOffered and ctx.notOffered[questID] then say(L.WHY_NOT_OFFERED); return out end
+    if isSkipped(ctx, questID) then say(L.WHY_GUIDE_SKIP); return out end
+    if data.IsUnavailable(questID) then say(L.WHY_UNAVAILABLE); return out end
+    if not data.IsCandidate(questID) then say(L.WHY_NOT_FOR_YOU); return out end
+    if not data.MeetsLevel(questID, level) then
+        say(L.WHY_LEVEL_REQ_FMT, data.Field("Quest", questID, "requiredLevel")); return out
+    end
+
+    local listed = listRank(ctx, questID) ~= nil
+    if not listed and not isClass(questID) then
+        local levelRules = Sources.LevelRules(ctx, questID)
+        if data.InLevelWindow(questID, level, levelRules) == false then
+            local gap, above = levelRules.greyGap or 0, levelRules.levelsAbove or 0
+            if qLevel < level - gap then
+                say(L.WHY_TOO_LOW_FMT, qLevel, gap, level - gap)
+            else
+                say(L.WHY_TOO_HIGH_FMT, qLevel, above, qLevel - above)
+            end
+            return out
+        end
+        local tooHard, at = data.TooHard(questID, level, levelRules)
+        if tooHard then say(L.WHY_MOBS_FMT, at); return out end
+        if Sources.HideGroupQuest(ctx, questID) then say(L.WHY_GROUP); return out end
+    end
+
+    local needs = data.Requirements(questID, ctx)
+    if #needs > 0 then
+        for _, line in ipairs(needs) do say("%s", line) end
+        return out
+    end
+    if not data.IsDoable(questID, ctx) then say(L.WHY_NOT_DOABLE); return out end
+
+    local rate = ctx.rates and ctx.rates[questID]
+    local goesWith = Sources.GoesWithLog(ctx, questID)
+    if not listed and not goesWith and rate and ctx.rateMedian and (rules.minRate or 0) > 0
+        and not isClass(questID) then
+        local floor = ctx.rateMedian * rules.minRate / 100
+        if rate < floor then
+            say(L.WHY_RATE_FMT, math.floor(rate + 0.5), rules.minRate, math.floor(floor + 0.5),
+                math.floor(ctx.rateMedian + 0.5))
+            return out
+        end
+    end
+
+    local maps = (not listed) and ctx.allowedMaps or nil
+    local actor, point = nearestActor(ctx.origin, data.GetStarters(questID, ctx.profile.faction), maps)
+    if not actor then
+        -- Map IDs as well as names, so a zone name that resolves to the
+        -- wrong map shows up in a bug report.
+        local givers, zones = {}, {}
+        for _, a in ipairs(data.GetStarters(questID, ctx.profile.faction)) do
+            local p = a.points and a.points[1]
+            givers[#givers + 1] = ("%s, map %s"):format(a.name, p and tostring(p.mapID) or "?")
+        end
+        for _, zone in ipairs(ctx.route and ctx.route.current and ctx.route.current.zones or {}) do
+            zones[#zones + 1] = ("%s (map %s)"):format(zone, tostring(ns.ZoneMap.MapIdByName(zone)))
+        end
+        say(L.WHY_OFF_ROUTE_FMT, #givers > 0 and table.concat(givers, "; ") or "none known",
+            table.concat(zones, ", "))
+        return out
+    end
+    local limit = detourLimit(rules)
+    if not listed and not goesWith and limit and isDetour(questID, point, limit) then
+        local _, _, dist = nearestActor(point.world, data.GetObjectiveTargets(questID))
+        say(L.WHY_DETOUR_FMT, math.floor(dist + 0.5), limit)
+        return out
+    end
+
+    for i, step in ipairs(steps or {}) do
+        for _, id in ipairs(step.questIDs or {}) do
+            if id == questID then say(L.WHY_PLANNED_FMT, i, step.title); return out end
+        end
+    end
+    say(L.WHY_WAITING_FMT, actor.name, rules.maxAccept or DEFAULT_MAX_ACCEPT)
+    return out
 end
 
 ---------------------------------------------------------------------------

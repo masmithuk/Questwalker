@@ -101,6 +101,10 @@ local subcommands = {
             tostring(pos and pos.mapID), tostring(pos and ns.GameApi.GetMapName(pos.mapID)),
             pos and pos.x * 100 or -1, pos and pos.y * 100 or -1,
             table.concat(ctx.route.current and ctx.route.current.zones or {}, ", ")))
+        local maps = {}
+        for mapID in pairs(ctx.allowedMaps or {}) do maps[#maps + 1] = mapID end
+        table.sort(maps)
+        Util.Print("debug: guide maps " .. table.concat(maps, ", "))
         Util.Print("debug: " .. ns.AutoQuest.Describe())
         Util.Print("debug: " .. ns.TargetButton.Describe(ns.Engine.state))
         Util.Print(("debug: %d quests available now%s, %d steps planned"):format(
@@ -135,6 +139,33 @@ local subcommands = {
                 math.floor(first.xp + 0.5), math.floor(first.secondsLeft + 0.5)) or "")
             .. (first.journeySeconds and (" (%ds to get there)"):format(math.floor(first.journeySeconds + 0.5)) or "")
             .. (first.target and "" or " (no location)")) or "none"))
+    end,
+    why = function(arg)
+        if not arg then Util.Print(L.WHY_USAGE); return end
+        local id = tonumber(arg)
+        if not id then
+            -- Exact names first, then quests that suit you, then the rest.
+            local matches = ns.QuestieData.Search(arg, 20)
+            local function score(q)
+                return (q.name:lower() == arg:lower() and 2 or 0) + (ns.QuestieData.IsCandidate(q.id) and 1 or 0)
+            end
+            table.sort(matches, function(a, b)
+                if score(a) ~= score(b) then return score(a) > score(b) end
+                return a.id < b.id
+            end)
+            if not matches[1] then Util.Print(L.WHY_NO_MATCH_FMT:format(arg)); return end
+            id = matches[1].id
+            local others = {}
+            for i = 2, math.min(4, #matches) do
+                others[#others + 1] = ("%s (%d)"):format(matches[i].name, matches[i].id)
+            end
+            if #others > 0 then Util.Print(L.WHY_OTHERS_FMT:format(table.concat(others, ", "))) end
+        end
+        local ctx = ns.Engine.BuildContext()
+        ns.Sources.DoableQuests(ctx) -- fills the XP-per-minute figures
+        for _, line in ipairs(ns.Sources.Explain(ctx, id, ns.Engine.state.steps)) do
+            Util.Print("why: " .. line)
+        end
     end,
     best = function() ns.GuideFrame.BestStep() end,
     players = function() ns.PlayerFinder.Open() end,

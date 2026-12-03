@@ -2,6 +2,18 @@
 
 All notable changes are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [0.9.26] - 2026-12-03
+
+### Changed
+- **Speedrun offers quests down to 5 levels below you, not 2.** Quests pay full XP until they're more than 5 levels below you, so Speedrun was leaving good quests behind: at 17 in Loch Modan it could run out of quests and send you off to grind, with plenty of full-XP quests still around. Quests that pay poorly for their time are still left out by the XP-per-minute check.
+
+- **Quests in the same place are picked up together.** A quest whose objectives are where you're already going, such as the boss of the murloc camp you're clearing, is picked up first and done in the same trip, the way quests sharing enemies already were. Speedrun's detour and XP-per-minute limits don't apply to it, since you're going there anyway. Quests whose creatures are all over the zone don't count.
+- **A zone's group quests are done with the same group.** On a group (elite) quest such as A Dark Threat Looms, the zone's other group quests (Mercenaries, WANTED: Chok'sul) are picked up too. Group quests may also be up to 3 more levels above you than solo quests, so a group quest in your log isn't put on hold for being a little high. Turn group quests off in Settings and none of this applies.
+
+### Added
+- **`/qw why <quest name or ID>`** says why the guide does or doesn't offer a quest: already done or skipped, too low or too high for your guide, creatures too strong, a group quest with group quests off, an earlier quest needed first, poor XP for the time, a quest giver outside your guide's zones, objectives too far from the giver, or where it is in your plan. Send its output with a report when the guide skips a quest you expected.
+- `/qw debug` lists the maps your guide's zones resolve to.
+
 ## [0.9.25] - 2026-12-02
 
 ### Changed
