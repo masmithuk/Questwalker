@@ -33,6 +33,27 @@ return {
         T.eq(#out, 3)
     end },
 
+    { "hand-ins and pick-ups close by come first, whichever way you're heading", function(T)
+        local ns = T.fresh()
+        local class = step("class", "ACCEPT", 3000, 0, { bonus = 5000 }) -- a class quest across the zone
+        local behind = step("behind", "TURNIN", -120, 0)                  -- close, the other way
+        local beside = step("beside", "ACCEPT", 0, 100)                   -- close, off to the side
+        local away = step("away", "ACCEPT", -400, 0)                      -- not close
+        local out = ns.Planner.AddOnTheWay(w(0, 0), { class, away }, { class, behind, beside, away }, 80, 10)
+        T.eq(out[1].key, "beside"); T.eq(out[1].onTheWayTo, "class")
+        T.eq(out[2].key, "behind")
+        T.eq(out[3].key, "class")
+        T.eq(out[4].key, "away")
+    end },
+
+    { "close stops come before a quest whose creatures are right here too", function(T)
+        local ns = T.fresh()
+        local kill = step("kill", "COMPLETE", 40, 0)
+        local handIn = step("handin", "TURNIN", 0, -130)
+        local out = ns.Planner.AddOnTheWay(w(0, 0), { kill }, { kill, handIn }, 80, 10)
+        T.eq(out[1].key, "handin"); T.eq(out[2].key, "kill")
+    end },
+
     { "side quests the guide marks down aren't stopped for", function(T)
         local ns = T.fresh()
         local dest = step("dest", "COMPLETE", 1000, 0)

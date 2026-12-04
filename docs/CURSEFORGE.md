@@ -32,6 +32,8 @@ you're in. Pick up, do, hand in, repeat, all the way to 60.
 - **Players nearby:** see who's around your level, whisper them to group up or ask for a layer swap when it's
   busy, with the message written for you.
 - **Quick wins on the way:** low-level deliveries that still give XP are picked up and handed in as you pass.
+- **Close stops first:** quest givers and hand-ins within about 150 yards are done before the guide sends you off
+  to a class quest or anything else.
 - **Compass at the top of the screen:** as you turn, it shows which way each of your next steps is, numbered in
   order. Hover a number to see what to do and how far away it is. Your party members show up on it too.
 - **Numbered steps on the world map:** see where each of your next steps is, in order. Where you need to kill

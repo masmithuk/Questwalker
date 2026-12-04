@@ -319,11 +319,19 @@ Planner.ON_THE_WAY_MAX = 4
 -- A quest giver this close (yards) with a quest sharing enemies with the
 -- step you're heading for is visited first, detour or not.
 Planner.SHARED_RANGE = 600
+-- Hand-ins and pick-ups this close (yards) are done first, whichever way
+-- the step you're heading for is: a class quest or a kill quest can wait
+-- the few seconds it takes.
+Planner.CLOSE_BY = 150
+-- Steps that take a while once you're there (killing, an escort, a
+-- dungeon): close stops come first even when the step is close too.
+local LONG_KINDS = { COMPLETE = true, ESCORT = true, DUNGEON = true, GRIND = true }
 
 --- Pick up and hand in quests on the way to the current step. Any quick
 --- stop (an ACCEPT or TURNIN from the candidates) that adds at most
---- `maxDetour` yards to the walk there, and is nearer than the step, goes
---- first, nearest first. They're marked onTheWayTo = the step's key, so
+--- `maxDetour` yards to the walk there and is nearer than the step goes
+--- first, nearest first. So does one within Planner.CLOSE_BY of you, in any
+--- direction, unless the step is a quick stop close by itself. They're marked onTheWayTo = the step's key, so
 --- the step stays the one being walked to.
 -- @param ordered the route from Planner.Order (its first step is where you're heading)
 -- @param pool    every candidate step (merged), so pickups planned for much later count
@@ -355,7 +363,8 @@ function Planner.AddOnTheWay(origin, ordered, pool, maxDetour, limit)
             and step.key ~= dest.key and (step.bonus or 0) >= 0 then
             local first = ns.Util.Distance(origin, at)
             local detour = first + ns.Util.Distance(at, to) - direct
-            if first < direct and detour <= maxDetour then
+            local close = first <= Planner.CLOSE_BY and (direct > Planner.CLOSE_BY or LONG_KINDS[dest.kind])
+            if close or (first < direct and detour <= maxDetour) then
                 picks[#picks + 1] = { step = step, d = first }
             end
         end

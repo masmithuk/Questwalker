@@ -2,6 +2,11 @@
 
 All notable changes are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [0.9.28] - 2026-12-04
+
+### Changed
+- **Hand-ins and pick-ups close by come first.** Before the guide sends you off to a class quest or anything else, it has you hand in and pick up quests within about 150 yards of you, whichever way they are. Before, only stops on the way to your next step counted, so a hand-in just behind you could wait until you came back.
+
 ## [0.9.27] - 2026-12-04
 
 ### Fixed
