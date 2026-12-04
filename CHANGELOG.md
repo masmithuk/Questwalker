@@ -2,6 +2,13 @@
 
 All notable changes are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [0.9.27] - 2026-12-04
+
+### Fixed
+- **Picking up a quest you skipped brings it back.** If you skipped a "pick up" step and then took the quest anyway, it stayed hidden: no step for its objectives, even standing among its creatures. Accepting a quest now clears its skip.
+- **`/qw why` says when a quest in your log is skipped**, instead of claiming it's planned.
+- **`/qw why <name>` explains the quest you're on when several share a name**, such as the three parts of The People's Militia, instead of the first one in the list. Quests in your log come first, then ones you haven't done.
+
 ## [0.9.26] - 2026-12-03
 
 ### Changed

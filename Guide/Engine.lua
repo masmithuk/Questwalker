@@ -908,6 +908,13 @@ function Engine.Start()
         invalidateDoable()
         Engine.RequestReplan()
     end)
+    -- Picking up a quest you skipped means you want it after all: show it
+    -- again. Classic clients send (log index, quest ID), newer ones the ID.
+    ns:RegisterEvent("QUEST_ACCEPTED", function(_, a, b)
+        local questID = ns.Util.SafeNumber(b) or ns.Util.SafeNumber(a)
+        local char = charGuide()
+        if questID and char.skipped[questID] then char.skipped[questID] = nil end
+    end)
     -- Events that change which quests are available.
     for _, event in ipairs({
         "QUEST_ACCEPTED", "QUEST_REMOVED", "PLAYER_LEVEL_UP",

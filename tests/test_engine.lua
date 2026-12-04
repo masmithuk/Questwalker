@@ -47,6 +47,25 @@ return {
         T.eq(tt.waypoints[#tt.waypoints].title, "Train at Mai'ah")
     end },
 
+    { "picking up a quest you skipped brings it back", function(T)
+        local ns, mock = T.fresh()
+        fixtures.durotar(mock)
+        QuestwalkerCharDB.guide.skipped[101] = true
+        QuestwalkerCharDB.guide.skipped[102] = true
+        fixtures.login(ns)
+        fixtures.addToLog(mock, 101, "Vile Familiars", false, { "Vile Familiar slain: 0/8" })
+        ns:FireEvent("QUEST_ACCEPTED", 101)
+        ns.Engine.Replan()
+        T.eq(QuestwalkerCharDB.guide.skipped[101], nil, "no longer skipped")
+        T.truthy(hasKey(ns.Engine.state, "complete:101"), "its objectives are a step")
+        -- Classic clients send the quest log index first, then the quest ID.
+        fixtures.addToLog(mock, 102, "Lazy Peons", false, { "Peons awoken: 0/5" })
+        ns:FireEvent("QUEST_ACCEPTED", 2, 102)
+        ns.Engine.Replan()
+        T.eq(QuestwalkerCharDB.guide.skipped[102], nil, "two-argument form too")
+        T.truthy(hasKey(ns.Engine.state, "complete:102"))
+    end },
+
     { "accepted quests become objective steps with live progress", function(T)
         local ns, mock = T.fresh()
         fixtures.durotar(mock)

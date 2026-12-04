@@ -91,6 +91,30 @@ return {
         T.contains(why(ns, 101), "on hold until level 13")
     end },
 
+    { "in your log but skipped says so, not planned", function(T)
+        local ns, mock = T.fresh()
+        fixtures.durotar(mock)
+        fixtures.addToLog(mock, 101, "Vile Familiars", false)
+        QuestwalkerCharDB.guide.skipped[101] = true
+        fixtures.login(ns)
+        T.contains(why(ns, 101), "You skipped it")
+    end },
+
+    { "/qw why picks the quest you're on when several share a name", function(T)
+        local ns, mock, db = speedrun(T, 8)
+        mock.completed[102] = true
+        db.Quest[114] = { name = "Lazy Peons", startedBy = { { 1001 } }, requiredLevel = 1, questLevel = 6,
+                          objectives = { { { 2001 } } } }
+        db.Quest[115] = { name = "Lazy Peons", startedBy = { { 1001 } }, requiredLevel = 1, questLevel = 7,
+                          objectives = { { { 2001 } } } }
+        fixtures.addToLog(mock, 115, "Lazy Peons", false)
+        fixtures.login(ns)
+        ns.Commands.Handle("why lazy peons")
+        local text = table.concat(mock.printed, "\n")
+        T.contains(text, "why: Lazy Peons (115)")
+        T.contains(text, "Also matching: Lazy Peons (114), Lazy Peons (102)")
+    end },
+
     { "/qw why takes a name or an ID and prints to chat", function(T)
         local ns, mock = T.fresh()
         fixtures.durotar(mock)

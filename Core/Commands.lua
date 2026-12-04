@@ -144,10 +144,18 @@ local subcommands = {
         if not arg then Util.Print(L.WHY_USAGE); return end
         local id = tonumber(arg)
         if not id then
-            -- Exact names first, then quests that suit you, then the rest.
+            -- Exact names first; among those (a chain of quests can share a
+            -- name), the one in your log, then ones you haven't done, then
+            -- ones that suit you.
             local matches = ns.QuestieData.Search(arg, 20)
+            local log = ns.Engine.BuildContext().log or {}
+            local scores = {}
             local function score(q)
-                return (q.name:lower() == arg:lower() and 2 or 0) + (ns.QuestieData.IsCandidate(q.id) and 1 or 0)
+                if not scores[q.id] then
+                    scores[q.id] = (q.name:lower() == arg:lower() and 8 or 0) + (log[q.id] and 4 or 0)
+                        + (ns.GameApi.IsQuestCompleted(q.id) and 0 or 2) + (ns.QuestieData.IsCandidate(q.id) and 1 or 0)
+                end
+                return scores[q.id]
             end
             table.sort(matches, function(a, b)
                 if score(a) ~= score(b) then return score(a) > score(b) end

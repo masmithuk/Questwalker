@@ -1088,8 +1088,10 @@ function Sources.Explain(ctx, questID, steps)
     local qLevel = data.Field("Quest", questID, "questLevel") or 0
     say(L.WHY_HEADER_FMT, name, questID, qLevel, data.Field("Quest", questID, "requiredLevel") or 0)
 
-    -- Already in the log: it's planned as a quest step, unless held back.
+    -- Already in the log: it's planned as a quest step, unless skipped or
+    -- held back (the same checks, in the same order, as questLogSteps).
     if ctx.log[questID] then
+        if ctx.skipped[questID] then say(L.WHY_SKIPPED); return out end
         local hold = Sources.OnHoldUntil(ctx, questID)
         local low = Sources.TooLowLevel(ctx, questID, ctx.log[questID], nil)
         if hold then say(L.WHY_LOG_HOLD_FMT, hold)
