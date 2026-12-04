@@ -83,5 +83,6 @@ Map IDs that come up often: Durotar 1411, The Barrens 1413, Loch Modan 1432, Red
 - Every file starts with `local _, ns = ...` and hangs its module on `ns`.
 - Player-facing text lives in `Locales/enUS.lua` as `L.*`, with a `_FMT` suffix for format strings. Slash commands are listed in `L.HELP`.
 - Comments, chat text and `CHANGELOG.md` entries are plain British English, written for players: say what changed for them, not how the code changed. The changelog follows Keep a Changelog. Unreleased work goes under `## [Unreleased]` at the top.
+- Work on `main`: commit and push straight to `main`, with no feature branches or pull requests.
 - Commit subjects are short and imperative, describing the behaviour (see `git log`). Commit or release only when asked. To release, follow `docs/RELEASING.md`; the `.toc` version must match the tag.
 - WoW Forever can return "secret" values that error when compared. Read numbers from the client through `Util.SafeNumber`.
