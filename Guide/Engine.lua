@@ -643,8 +643,22 @@ function Engine.IsPlannedAccept(questID)
     return false
 end
 
+--- Is this quest anywhere on your guide's list? For auto accept: a quest
+--- the guide is taking you to now, one it will send you to later (its
+--- available quests), or a quick low-level one it picks up on the way.
+--- Class quests, and quests QuestieDB doesn't know, always count.
 function Engine.WantsQuest(questID)
-    return ns.Sources.WantsQuest(Engine.BuildContext(), questID)
+    if Engine.IsPlannedAccept(questID) then return true end
+    local ctx = Engine.BuildContext()
+    if not doableCache then return ns.Sources.WantsQuest(ctx, questID) end -- not planned yet
+    for _, id in ipairs(doableCache.quickLow or {}) do
+        if id == questID then return true end
+    end
+    local onList = false
+    for _, id in ipairs(doableCache.list or {}) do
+        if id == questID then onList = true; break end
+    end
+    return ns.Sources.WantsQuest(ctx, questID, onList)
 end
 
 --- The guide changed: different zones and rules, so rebuild everything.

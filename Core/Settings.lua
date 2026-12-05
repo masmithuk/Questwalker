@@ -17,7 +17,7 @@ local Settings = {}
 ns.Settings = Settings
 
 -- Bump when the shape of saved data changes, and add a migration below.
-Settings.SCHEMA_VERSION = 6
+Settings.SCHEMA_VERSION = 7
 
 local ACCOUNT_DEFAULTS = {
     schema = Settings.SCHEMA_VERSION,
@@ -38,7 +38,7 @@ local ACCOUNT_DEFAULTS = {
     auto = {
         accept = true,          -- accept quests when talking to quest givers
         turnIn = true,          -- hand in finished quests and take the reward
-        followMode = false,     -- only accept quests the guide would pick
+        followMode = true,      -- only accept quests on the guide's list
         skipTrivial = true,     -- never auto-accept grey quests
         skipTooHard = true,     -- never auto-accept quests too hard for your level
         skipRepeatable = true,  -- never auto-accept repeatable quests
@@ -108,6 +108,12 @@ local function migrate(db)
     if from < 6 and type(db.auto) == "table" then
         db.auto.pauseKey = nil
         db.auto.followMode = false
+    end
+    -- Schema 7 (0.9.29): auto accept takes only quests on your guide's
+    -- list (now matched against the quests it actually offers), so it no
+    -- longer fills your log with quests it never sends you to.
+    if from < 7 and type(db.auto) == "table" then
+        db.auto.followMode = true
     end
     db.schema = Settings.SCHEMA_VERSION
 end

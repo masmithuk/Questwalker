@@ -50,22 +50,61 @@ return {
         T.eq(calls(mock), "SelectAvailableQuest:102")
     end },
 
-    { "accepts every quest by default, even ones the guide wouldn't pick", function(T)
+    { "by default only quests on your guide's list are accepted", function(T)
+        local ns, mock = setup(T, "efficient", 7)
+        T.eq(QuestwalkerDB.auto.followMode, true, "on by default")
+        -- At 7 Speedrun offers 102 and 110. 108 is level 1, below its window
+        -- even if the client doesn't flag it grey; 101 isn't on its list.
+        mock.dialog.gossipAvailable = { { questID = 108 }, { questID = 101 }, { questID = 102 } }
+        ns:FireEvent("GOSSIP_SHOW")
+        T.eq(calls(mock), "SelectAvailableQuest:102")
+    end },
+
+    { "a quest the guide offers later (not the next step) is accepted too", function(T)
+        local ns, mock = setup(T, "efficient", 7)
+        T.truthy(not ns.Engine.IsPlannedAccept(110), "not a step right now")
+        mock.dialog.gossipAvailable = { { questID = 101 }, { questID = 110 } }
+        ns:FireEvent("GOSSIP_SHOW")
+        T.eq(calls(mock), "SelectAvailableQuest:110")
+    end },
+
+    { "with 'only quests my guide uses' off, every quest is accepted", function(T)
         local ns, mock = setup(T, "efficient", 6)
-        T.eq(QuestwalkerDB.auto.followMode, false, "off by default")
+        QuestwalkerDB.auto.followMode = false
         mock.dialog.gossipAvailable = { { questID = 108 }, { questID = 101 } }
         ns:FireEvent("GOSSIP_SHOW")
         T.eq(calls(mock), "SelectAvailableQuest:108")
     end },
 
-    { "with 'only quests my guide uses', Speedrun won't accept quests it would skip", function(T)
-        local ns, mock = setup(T, "efficient", 7)
-        QuestwalkerDB.auto.followMode = true
-        -- 108 is level 1: outside Speedrun's 5-levels-below window at 7, even
-        -- if the client doesn't flag it grey.
-        mock.dialog.gossipAvailable = { { questID = 108 }, { questID = 101 } }
+    { "a quick low-level quest the guide picks up on the way is accepted", function(T)
+        local ns, mock = T.fresh()
+        local db = fixtures.durotar(mock, { level = 20 })
+        db.Npc[1004] = { name = "Gornek", spawns = { [14] = { { 47, 50 } } } }
+        db.Quest[120] = { name = "Low 120", startedBy = { { 1004 } }, finishedBy = { { 1001 } },
+            requiredLevel = 1, questLevel = 3 }
+        _G.Questie = { started = true }
+        _G.QuestieLoader = { ImportModule = function(_, name)
+            if name == "QuestXP" then return { GetQuestLogRewardXP = function() return 45 end } end
+            return nil
+        end }
+        fixtures.login(ns)
+        mock.calls = {}
+        mock.dialog.gossipAvailable = { { questID = 108, isTrivial = true }, { questID = 120, isTrivial = true } }
         ns:FireEvent("GOSSIP_SHOW")
-        T.eq(calls(mock), "SelectAvailableQuest:101")
+        T.eq(calls(mock), "SelectAvailableQuest:120")
+        _G.Questie, _G.QuestieLoader = nil, nil
+    end },
+
+    { "a quest's text opened directly is left to you when it isn't on the list", function(T)
+        local ns, mock = setup(T, "efficient", 7)
+        mock.dialog.questID = 101
+        ns:FireEvent("QUEST_DETAIL")
+        T.eq(calls(mock), "")
+        T.contains(mock.printed[#mock.printed], "Not in your guide")
+        T.contains(mock.printed[#mock.printed], "Vile Familiars")
+        local count = #mock.printed
+        ns:FireEvent("QUEST_DETAIL")
+        T.eq(#mock.printed, count, "said once per conversation")
     end },
 
     { "quests QuestieDB doesn't know yet are accepted", function(T)
@@ -207,7 +246,7 @@ return {
     { "/qw debug explains auto accept", function(T)
         local _, mock = setup(T)
         SlashCmdList.QUESTWALKER("debug")
-        T.contains(table.concat(mock.printed, "\n"), "auto accept on, hand in on, only guide quests off")
+        T.contains(table.concat(mock.printed, "\n"), "auto accept on, hand in on, only guide quests on")
     end },
 
     { "Settings checkboxes switch accepting and turning in off", function(T)
@@ -278,6 +317,10 @@ return {
         fixtures.login(ns)
         mock.calls = {}
         mock.dialog.questID = 107
+        ns:FireEvent("QUEST_DETAIL")
+        T.eq(calls(mock), "", "not on the guide's list")
+        QuestwalkerDB.auto.followMode = false
+        ns.AutoQuest._reset()
         ns:FireEvent("QUEST_DETAIL")
         T.eq(calls(mock), "", "level 20 quest at level 8")
         QuestwalkerDB.auto.skipTooHard = false

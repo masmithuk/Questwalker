@@ -46,8 +46,8 @@ you're in. Pick up, do, hand in, repeat, all the way to 60.
 - **Class quests come first.** Quests for your class (new spells, totems, forms and pets) are never skipped,
   whatever your level or guide.
 - **Dungeon suggestions** for your level.
-- **Auto accept and hand in** when you talk to quest givers. Grey, repeatable and too-difficult quests are skipped
-  (all optional).
+- **Auto accept and hand in** when you talk to quest givers. Only quests your guide will send you to are accepted,
+  plus quick low-level ones on the way (optional), so busy cities don't fill your log.
 - **Steps list:** see every quest in your guide, where you are, what you've done, skipped or missed, and jump to
   any step. Lost? Press **Best step**.
 - **Make your own guides.** Copy a built-in guide and tweak it, or build one from scratch. Search for quests to add,

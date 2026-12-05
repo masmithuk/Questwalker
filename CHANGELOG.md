@@ -2,6 +2,14 @@
 
 All notable changes are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [0.9.29] - 2026-12-05
+
+### Changed
+- **Auto accept takes only the quests your guide uses.** Talking to quest givers in a city such as Stormwind no longer fills your log with quests the guide never sends you to. A quest is accepted if it's anywhere on your guide's list, including ones it will send you to later, so you aren't sent back for a quest you just turned down. Quick low-level quests the guide picks up on the way, and class quests, are taken too; anything below your guide's level window isn't. If you open the text of a quest that isn't on the list, chat says it was left to you. This setting ("Only accept quests my guide uses") is now on for everyone; turn it off in Settings to take every quest again.
+
+### Fixed
+- A group (elite) quest your guide offers is no longer turned down for being a few levels above you.
+
 ## [0.9.28] - 2026-12-04
 
 ### Changed

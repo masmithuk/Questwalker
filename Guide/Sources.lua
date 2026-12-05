@@ -826,7 +826,10 @@ end
 --- Would the current guide pick this quest up? Used by auto-accept.
 --- A quest an NPC offers is clearly available, so prerequisites aren't
 --- re-checked - only what the guide itself filters on.
-function Sources.WantsQuest(ctx, questID)
+-- @param onList false when the quest isn't among the guide's available
+--               quests (Engine.WantsQuest): only class quests and quests
+--               QuestieDB doesn't know are taken then
+function Sources.WantsQuest(ctx, questID, onList)
     if isSkipped(ctx, questID) then return false end
     if listRank(ctx, questID) then return true end
     local data = ns.QuestieData
@@ -835,6 +838,7 @@ function Sources.WantsQuest(ctx, questID)
 
     local rules = rulesOf(ctx)
     if data.InLevelWindow(questID, ctx.profile.level, rules) == nil then return true end -- unknown to QuestieDB: allow
+    if onList == false then return false end
     if not levelOK(ctx, questID) then return false end
 
     local limit = detourLimit(rules)

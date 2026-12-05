@@ -66,11 +66,11 @@ return {
     { "saved variables survive a relog and gain new defaults", function(T)
         T.fresh()
         -- Pretend an older install saved only one field.
-        QuestwalkerDB = { schema = 6, announceLevelUp = false }
+        QuestwalkerDB = { schema = 7, announceLevelUp = false }
         T.reload()
         T.eq(QuestwalkerDB.announceLevelUp, false, "kept")
         T.eq(QuestwalkerDB.frame.point, "CENTER", "defaults filled")
-        T.eq(QuestwalkerDB.schema, 6, "schema stamped")
+        T.eq(QuestwalkerDB.schema, 7, "schema stamped")
     end },
 
     { "a 0.3 route choice carries over to the new modes", function(T)
@@ -103,12 +103,19 @@ return {
         T.eq(ns.Engine.CurrentGuide().id, "speedrun-undead", "efficient -> your race's Speedrun")
     end },
 
-    { "0.8 upgrade: hold-to-pause removed, auto accept takes every quest", function(T)
+    { "0.8 upgrade: hold-to-pause removed", function(T)
         T.fresh()
         QuestwalkerDB = { schema = 5, auto = { accept = true, followMode = true, pauseKey = "SHIFT" } }
         T.reload()
         T.eq(QuestwalkerDB.auto.pauseKey, nil)
-        T.eq(QuestwalkerDB.auto.followMode, false)
+        T.eq(QuestwalkerDB.auto.accept, true, "kept")
+    end },
+
+    { "0.9.29 upgrade: auto accept takes only quests on your guide's list", function(T)
+        T.fresh()
+        QuestwalkerDB = { schema = 6, auto = { accept = true, followMode = false } }
+        T.reload()
+        T.eq(QuestwalkerDB.auto.followMode, true)
         T.eq(QuestwalkerDB.auto.accept, true, "kept")
     end },
 }

@@ -237,6 +237,7 @@ L.AUTO_NOTES             = "Reward choices and quests that cost gold are always 
 L.AUTO_QUESTIE_ON        = "Questie's own auto-accept/turn-in is on, so Questwalker stays out of the way. "
     .. "Turn it off in Questie (/questie) to use these settings."
 L.AUTO_CHOOSE_REWARD     = "Pick your reward - Questwalker never chooses between rewards for you."
+L.AUTO_NOT_IN_GUIDE_FMT  = "Not in your guide, so Questwalker left it to you: %s"
 L.AUTO_COSTS_GOLD        = "This quest costs gold to complete, so Questwalker left it to you."
 
 -- Target button
