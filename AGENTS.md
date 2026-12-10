@@ -4,6 +4,8 @@ Questwalker is a World of Warcraft addon for **WoW Forever** (a Classic-era clie
 
 The owner develops the addon and plays it, so bug reports arrive as in-game symptoms plus pasted chat output.
 
+**Who does what:** Claude does all the development, commits, and pushes to `main`. The owner makes the release on GitHub's web page and does the UAT in game. A change isn't handed over until it's pushed. If a session can't push, say so straight away and why, rather than leaving commits only on the owner's machine.
+
 ## Checks
 
 CI runs both of these. Run them before calling work done:
