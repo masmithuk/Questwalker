@@ -20,6 +20,12 @@ version="${version#v}"
 if [ "$version" != "$toc_version" ]; then
   echo "Version mismatch: asked for $version but $addon.toc says $toc_version." >&2
   echo "Update '## Version:' in $addon.toc (and CHANGELOG.md) before releasing." >&2
+  if [ -n "${GITHUB_ACTIONS:-}" ]; then
+    echo "This tag is on commit $(git rev-parse --short HEAD), where the version is still $toc_version." >&2
+    echo "Usually the version bump wasn't pushed before the release was made. Delete this release and" >&2
+    echo "its tag (gh release delete <tag> --cleanup-tag --yes), push main, then run" >&2
+    echo "scripts/release-check.sh --release." >&2
+  fi
   exit 1
 fi
 

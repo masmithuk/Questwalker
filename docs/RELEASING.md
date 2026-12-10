@@ -25,11 +25,19 @@ A release is one GitHub release. Publishing it starts `.github/workflows/release
 
 1. Update `## Version:` in `Questwalker.toc` and add an entry at the top of `CHANGELOG.md`
    (`## [x.y.z] - date`). Run `luacheck .` and `lua5.1 tests/run.lua`, commit and push to `main`.
-2. On GitHub, go to **Releases > Draft a new release**, create a tag with the same version (`0.8.5` or
-   `v0.8.5`, either works) on `main`, leave the notes empty and click **Publish release**.
+2. Release with the check script, from a terminal signed in with `gh auth login`:
 
-   Or from a terminal signed in with `gh auth login`:
-   `gh release create v0.8.5 --target main --title "Questwalker 0.8.5" --notes ""`
+   ```sh
+   git push origin main && scripts/release-check.sh --release
+   ```
+
+   It stops if anything isn't ready (uncommitted changes, no changelog entry, commits not pushed to GitHub, tag
+   already taken), and otherwise creates the release `v<version>` on the exact commit it checked. Without
+   `--release` it only checks.
+
+   Don't make the release on GitHub's website or with a bare `gh release create ... --target main` straight after
+   committing: if the commit isn't pushed yet, the tag goes on the old commit and the workflow fails with
+   "Version mismatch".
 
 The workflow refuses to release if the tag and the `.toc` version differ. Tags containing `alpha` or `beta`
 (for example `0.9.0-beta1`) are uploaded to CurseForge as alpha/beta files.
@@ -48,5 +56,6 @@ DRY_RUN=1 CF_API_KEY=... CF_PROJECT_ID=... scripts/upload-curseforge.sh dist/Que
 
 ## Who does what
 
-Claude sessions in the cloud can push commits to `main` (step 1) but can't create tags or releases, so step 2 is
-always done by a person. They can read the workflow runs to check how a release went.
+Some Claude sessions can't push or create releases (Cowork's shell on the owner's machine can commit but not
+push). Then the owner runs the one line in step 2. Either way, `scripts/release-check.sh` decides whether the
+release is ready, not anyone's say-so. Sessions can read the workflow runs to check how a release went.
