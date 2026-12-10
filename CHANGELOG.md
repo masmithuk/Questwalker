@@ -2,6 +2,11 @@
 
 All notable changes are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [0.9.30] - 2026-12-10
+
+### Changed
+- **Less hopping between zones.** The guide no longer bounces you between zones such as Duskwood, Loch Modan, Redridge and the Wetlands for a quest or two at a time. While the zone you're in still has 3 or more quests for you, a trip to a quest in another zone counts as there and back again, and so does a trip to a zone with fewer than 3 quests waiting. You finish where you are, then move on to a zone with enough to do. Training and other errands aren't held back.
+
 ## [0.9.29] - 2026-12-05
 
 ### Changed

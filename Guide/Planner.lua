@@ -34,6 +34,14 @@
     the first step uses its journeySeconds when known (a flight or a boat
     can beat running, and other continents count); between later steps,
     which are close together, it's the straight line at your speed.
+
+    Staying in a zone: hopping between zones for a quest or two at a time
+    wastes the flights. So when the next step is a quest in another zone,
+    the trip there counts twice (there and back again) if this zone still
+    has Planner.STAY_QUESTS quests or more for you, or if that zone has
+    fewer than that waiting. You move on once this zone is nearly done
+    and the next one has enough to make the trip worth it. Training,
+    shopping and the like aren't held back.
 ]]
 
 local _, ns = ...
@@ -234,12 +242,52 @@ function Planner.GroupObjectives(steps, radius, origin)
     return out
 end
 
+-- Quests a zone needs left for you (here, or waiting there) before a
+-- trip away from it counts twice. See "Staying in a zone" above.
+Planner.STAY_QUESTS = 3
+local ZONE_KINDS = { ACCEPT = true, COMPLETE = true, TURNIN = true }
+
+--- Quests on offer per map: { [mapID] = count } over the quest steps.
+function Planner.QuestsByZone(steps)
+    local counts, seen = {}, {}
+    for _, step in ipairs(steps) do
+        local mapID = step.target and step.target.mapID
+        if mapID and ZONE_KINDS[step.kind] then
+            seen[mapID] = seen[mapID] or {}
+            for _, id in ipairs(step.questIDs or {}) do
+                if not seen[mapID][id] then
+                    seen[mapID][id] = true
+                    counts[mapID] = (counts[mapID] or 0) + 1
+                end
+            end
+        end
+    end
+    return counts
+end
+
+--- Mark quest steps in another zone whose trip should count twice:
+--- step.returnTrip = true. `hereMapID` is the map you're on.
+function Planner.MarkReturnTrips(steps, hereMapID)
+    for _, step in ipairs(steps) do step.returnTrip = nil end
+    if not hereMapID then return end
+    local counts = Planner.QuestsByZone(steps)
+    local stay = (counts[hereMapID] or 0) >= Planner.STAY_QUESTS
+    for _, step in ipairs(steps) do
+        local mapID = step.target and step.target.mapID
+        if mapID and mapID ~= hereMapID and ZONE_KINDS[step.kind]
+            and (stay or (counts[mapID] or 0) < Planner.STAY_QUESTS) then
+            step.returnTrip = true
+        end
+    end
+end
+
 --- Yards between two world positions, with penalties for the unknown.
 --- With `timing` = { speed = yards a second, xpPerSecond = typical rate },
 --- seconds instead (see "Ordering by time" above).
 function Planner.Cost(from, step, timing, fromOrigin)
+    local trips = (fromOrigin and step.returnTrip) and 2 or 1
     if timing and fromOrigin and step.journeySeconds then
-        local seconds = step.journeySeconds - (step.bonus or 0) / timing.speed
+        local seconds = step.journeySeconds * trips - (step.bonus or 0) / timing.speed
         if step.xp and step.secondsLeft and (timing.xpPerSecond or 0) > 0 then
             seconds = seconds + step.secondsLeft - step.xp / timing.xpPerSecond
         end
@@ -252,7 +300,7 @@ function Planner.Cost(from, step, timing, fromOrigin)
     elseif from.continent ~= to.continent then
         cost = FAR_AWAY
     else
-        cost = ns.Util.Distance(from, to)
+        cost = ns.Util.Distance(from, to) * trips
     end
     cost = cost - (step.bonus or 0)
     if not timing then return cost end
@@ -277,9 +325,12 @@ end
 --                 so the route doesn't jump around as you walk
 -- @param limit    maximum number of steps to return
 -- @param timing   optional: order by time (see Planner.Cost)
-function Planner.Order(origin, steps, pinnedKey, limit, timing)
+-- @param hereMapID optional: the map you're on, to stay in a zone while
+--                 it has quests (see "Staying in a zone" above)
+function Planner.Order(origin, steps, pinnedKey, limit, timing, hereMapID)
     local remaining = {}
     for i = 1, #steps do remaining[i] = steps[i] end
+    Planner.MarkReturnTrips(steps, hereMapID)
 
     local ordered = {}
     local position = origin

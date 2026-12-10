@@ -177,7 +177,8 @@ function Engine.Replan()
         Engine.TimeSteps(ctx, route)
         Engine.TimeJourneys(origin, route, ctx.timing)
     end
-    state.steps = ns.Planner.Order(origin, route, pinned, guideSettings().maxSteps, ctx.timing)
+    state.steps = ns.Planner.Order(origin, route, pinned, guideSettings().maxSteps, ctx.timing,
+        ctx.playerMapID)
     -- Quest givers and hand-ins you pass on the way are done as you go
     -- (not when you've picked the step yourself).
     local chosen = (char.focusStep and pinned == char.focusStep) or ctx.focusQuest

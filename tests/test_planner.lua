@@ -203,4 +203,72 @@ return {
             title = "x", lines = {}, questIDs = { 9 }, target = { world = { continent = 2, x = 0, y = 0 } } } }, 150)
         T.eq(#other, 2, "other continent stays apart")
     end },
+    { "staying in a zone: a quest elsewhere waits while this zone still has quests", function(T)
+        local ns = T.fresh()
+        local origin = { continent = 1, x = 0, y = 0 }
+        local timing = { speed = 7, xpPerSecond = 5 }
+        local here = {}
+        for i = 1, 3 do
+            here[i] = step("here" .. i, "COMPLETE", 1500, 0, { xp = 1000, secondsLeft = 200, journeySeconds = 215 })
+        end
+        local away = step("away", "COMPLETE", 6000, 0, { xp = 1000, secondsLeft = 200, journeySeconds = 150 })
+        away.target.mapID = 2
+        local all = { away, here[1], here[2], here[3] }
+        T.eq(ns.Planner.Order(origin, all, nil, 1, timing)[1].key, "away", "without the rule the flight wins")
+        T.eq(ns.Planner.Order(origin, all, nil, 1, timing, 1)[1].key, "here1", "with it you finish here first")
+    end },
+
+    { "staying in a zone: move on when this zone is nearly done and the next has enough", function(T)
+        local ns = T.fresh()
+        local origin = { continent = 1, x = 0, y = 0 }
+        local timing = { speed = 7, xpPerSecond = 5 }
+        local last = step("last", "COMPLETE", 1500, 0, { xp = 1000, secondsLeft = 200, journeySeconds = 215 })
+        local all = { last }
+        for i = 1, 3 do
+            local s = step("away" .. i, "COMPLETE", 6000, 0, { xp = 1000, secondsLeft = 200, journeySeconds = 150 })
+            s.target.mapID = 2
+            all[#all + 1] = s
+        end
+        T.eq(ns.Planner.Order(origin, all, nil, 1, timing, 1)[1].key, "away1")
+        T.eq(all[2].returnTrip, nil, "no return trip counted")
+    end },
+
+    { "staying in a zone: no trip for a quest or two even when this zone is done", function(T)
+        local ns = T.fresh()
+        local origin = { continent = 1, x = 0, y = 0 }
+        local timing = { speed = 7, xpPerSecond = 5 }
+        local last = step("last", "COMPLETE", 1500, 0, { xp = 1000, secondsLeft = 200, journeySeconds = 215 })
+        local lone = step("lone", "COMPLETE", 6000, 0, { xp = 1000, secondsLeft = 200, journeySeconds = 150 })
+        lone.target.mapID = 2
+        local rich = {}
+        for i = 1, 3 do
+            rich[i] = step("rich" .. i, "COMPLETE", 7000, 0, { xp = 1000, secondsLeft = 200, journeySeconds = 180 })
+            rich[i].target.mapID = 3
+        end
+        local all = { last, lone, rich[1], rich[2], rich[3] }
+        ns.Planner.Order(origin, all, nil, 1, timing, 1)
+        T.eq(lone.returnTrip, true, "the lone quest's trip counts twice")
+        T.eq(rich[1].returnTrip, nil, "the zone with plenty doesn't")
+        T.eq(last.returnTrip, nil, "nor does this zone")
+    end },
+
+    { "staying in a zone: training elsewhere isn't held back", function(T)
+        local ns = T.fresh()
+        local timing = { speed = 7, xpPerSecond = 5 }
+        local here = {}
+        for i = 1, 3 do here[i] = step("here" .. i, "COMPLETE", 1500, 0) end
+        local train = step("train", "TRAIN", 6000, 0, { journeySeconds = 150 })
+        train.target.mapID = 2
+        ns.Planner.Order({ continent = 1, x = 0, y = 0 }, { train, here[1], here[2], here[3] }, nil, 1, timing, 1)
+        T.eq(train.returnTrip, nil)
+    end },
+
+    { "staying in a zone: by distance the trip counts twice too", function(T)
+        local ns = T.fresh()
+        local from = { continent = 1, x = 0, y = 0 }
+        local s = step("away", "COMPLETE", 100, 0)
+        s.returnTrip = true
+        T.eq(ns.Planner.Cost(from, s, nil, true), 200)
+        T.eq(ns.Planner.Cost(from, s, nil, false), 100, "only from where you are")
+    end },
 }

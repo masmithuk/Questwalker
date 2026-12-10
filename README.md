@@ -135,6 +135,8 @@ Steps advance on their own:
 
 **Route order.** Steps are ordered as a walking route. From where you're standing, the guide always picks the nearest next step, and hand-ins get a small head start. The current step stays first until you finish or skip it, so the arrow doesn't jump around as you walk. Once you've walked about 150 yards, the rest of the list is re-sorted.
 
+**Staying in a zone.** The guide doesn't send you to another zone for a quest or two at a time. A trip to a quest in another zone counts twice (there and back) while the zone you're in still has 3 or more quests for you, or when the other zone has fewer than 3 waiting. So you finish the zone you're in, then move on to one with enough quests to make the trip worth it. Training and other errands aren't held back.
+
 **Staying on your route.** On **Automatic**, new quests are only suggested in the zone you're in and in the zones of your current route band, which keeps the guide on the route you picked. If you pick a guide in the guide browser instead, new quests come only from that zone. Quests already in your log are always included, wherever they are.
 
 ### What it needs
